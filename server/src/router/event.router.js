@@ -5,7 +5,7 @@ const eventRouter = Router();
 
 eventRouter.post('/event', createEvent);
 eventRouter.get('/event', getAllEvents);
-eventRouter.get('/event/:eventId', getAllEvents);
+eventRouter.get('/event/:eventId', getEventById);
 eventRouter.delete('/event/:eventId', deleteEventById);
 eventRouter.delete('/event', deleteAllEvent);
 
