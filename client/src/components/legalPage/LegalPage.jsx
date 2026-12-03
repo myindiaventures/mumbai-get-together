@@ -28,17 +28,15 @@ export default function LegalPage({ title, updated, intro, sections }) {
           ))}
         </div>
         <section className="mt-4 rounded-2xl border border-surface-800 bg-surface-900 p-5 sm:p-6" aria-label="Merchant contact details">
-          <h2 className="font-semibold text-surface-100">Merchant & support details</h2>
-          <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
-            <div><dt className="text-surface-500">Legal business name</dt><dd className="mt-1 text-surface-200">[Add registered business name]</dd></div>
-            <div><dt className="text-surface-500">Business address</dt><dd className="mt-1 text-surface-200">[Add full business address]</dd></div>
-            <div><dt className="text-surface-500">Support email</dt><dd className="mt-1 text-surface-200">[Add monitored support email]</dd></div>
-            <div><dt className="text-surface-500">Support phone</dt><dd className="mt-1 text-surface-200">[Add customer support phone]</dd></div>
+          <h2 className="font-semibold text-surface-100">Business and support details</h2>
+          <dl className="mt-4 grid gap-4 text-sm sm:grid-cols-2">
+            <div><dt className="text-surface-500">Business name</dt><dd className="mt-1 text-surface-200">Mumbai Get Together</dd></div>
+            <div><dt className="text-surface-500">Operational address</dt><dd className="mt-1 text-surface-200">39/503, Ambe Darshan Choice, Pantnagar, Ghatkopar (E), Mumbai, 400077, Maharashtra</dd></div>
+            <div><dt className="text-surface-500">Support email</dt><dd className="mt-1"><a className="text-success-green-300 underline underline-offset-4 hover:text-success-green-200" href="mailto:Mumbaigettogether@gmail.com">Mumbaigettogether@gmail.com</a></dd></div>
+            <div><dt className="text-surface-500">Support phone</dt><dd className="mt-1"><a className="text-success-green-300 underline underline-offset-4 hover:text-success-green-200" href="tel:+919920542330">+91 99205 42330</a></dd></div>
           </dl>
+          <p className="mt-4 text-xs leading-5 text-surface-500">For booking or payment support, include your event name and booking or payment reference. Never share card security codes, UPI PINs, or banking passwords.</p>
         </section>
-        <div className="mt-4 rounded-2xl border border-warning-orange-700 bg-warning-orange-950/40 p-5 text-sm leading-6 text-warning-orange-100">
-          Business setup note: replace the bracketed business details and refund processing timeline with verified information before accepting live payments.
-        </div>
         </div>
       </main>
       <Footer />

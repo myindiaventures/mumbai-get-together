@@ -5,6 +5,7 @@ const HomePage = lazy(() => import('./components/page/HomePage'));
 const EventsPage = lazy(() => import('./components/page/EventsPage'));
 const EventPage = lazy(() => import('./components/page/EventPage'));
 const PaymentPage = lazy(() => import('./components/page/PaymentPage'));
+const ContactUsPage = lazy(() => import('./components/page/ContactUsPage'));
 const TermsAndConditionsPage = lazy(() => import('./components/legalPage/TermsAndConditionsPage'));
 const PrivacyPolicyPage = lazy(() => import('./components/legalPage/PrivacyPolicyPage'));
 const CancellationAndRefundPolicy = lazy(() => import('./components/legalPage/CancellationAndRefundPolicy'));
@@ -22,6 +23,7 @@ const App = () => {
           <Route path='/events' element={<EventsPage />} />
           <Route path='/event/:eventId' element={<EventPage />} />
           <Route path='/payment/:bookingId' element={<PaymentPage />} />
+          <Route path='/contact-us' element={<ContactUsPage />} />
           <Route path='/terms-and-conditions' element={<TermsAndConditionsPage />} />
           <Route path='/privacy-policy' element={<PrivacyPolicyPage />} />
           <Route path='/cancellation-and-refund-policy' element={<CancellationAndRefundPolicy />} />

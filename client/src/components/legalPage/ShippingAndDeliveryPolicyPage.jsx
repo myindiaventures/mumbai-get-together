@@ -1,12 +1,33 @@
 import LegalPage from './LegalPage';
 
 const sections = [
-  { heading: 'Digital event bookings', paragraphs: ['Mumbai Get Together lists event admissions and related experiences. No physical goods are shipped, so shipping fees and courier delivery do not apply.', 'The event listing and booking confirmation provide the event date, time, venue and admission information. Keep the confirmation available and follow any event-specific instructions for check-in.'] },
-  { heading: 'Confirmation and access details', paragraphs: ['A booking is considered delivered when payment has been verified and the booking confirmation or admission details are made available to the contact information supplied at checkout. If you cannot find your confirmation, check your spam or promotions folder and then contact [business support email] with your payment/order reference.', 'For an online event, any access link or joining instructions will be provided in the event listing or confirmation before the event.'] },
-  { heading: 'Event changes', paragraphs: ['If an event’s time, venue or delivery method changes, MGT or the event organiser will communicate the update using the booking contact details. Refund options for a cancellation or material change are described in the Cancellation & Refund Policy.'] },
-  { heading: 'Payment support', paragraphs: ['Razorpay facilitates online payment processing; it does not deliver event admission. If your payment shows as successful but admission details are missing, contact MGT at [business support email]. Include the event name and payment reference, but do not share payment passwords or PINs.'] },
+  {
+    heading: 'Digital event admission',
+    paragraphs: [
+      'Mumbai Get Together sells admission to in-person and online events. No physical goods are shipped, so shipping charges, courier delivery and physical return procedures do not apply.',
+      'After payment is verified, the booking confirmation and QR ticket are displayed on the confirmation page. Save or download the ticket and keep it available for event check-in. A booking is treated as delivered when the confirmation and ticket are made available on that page.',
+    ],
+  },
+  {
+    heading: 'Event access and joining instructions',
+    paragraphs: [
+      'The event listing or booking confirmation contains the scheduled date, time, venue or online platform details available for that event. Online meeting links or additional entry instructions are provided by the event host where applicable. If access details are missing, contact MGT using the support details below before the event.',
+    ],
+  },
+  {
+    heading: 'Event updates',
+    paragraphs: [
+      'If an event’s time, venue, online platform or delivery method changes, MGT will use the contact details supplied with the booking to communicate the update. Refund options for a cancellation or material change are explained in the Cancellation & Refund Policy.',
+    ],
+  },
+  {
+    heading: 'Payment and confirmation support',
+    paragraphs: [
+      'Razorpay facilitates online payment processing; MGT remains responsible for providing the event admission. If your payment appears successful but the confirmation page does not show a ticket, contact MGT with the event name and payment or order reference. Do not share payment passwords, PINs or one-time passwords.',
+    ],
+  },
 ];
 
 export default function ShippingAndDeliveryPolicyPage() {
-  return <LegalPage title="Shipping & Delivery Policy" updated="3 December 2026" intro="Mumbai Get Together sells digital event admissions. This page explains how booking confirmations and event access details are provided." sections={sections} />;
+  return <LegalPage title="Shipping & Delivery Policy" updated="3 December 2026" intro="This policy explains how MGT delivers digital event admission and access details after a booking is paid." sections={sections} />;
 }

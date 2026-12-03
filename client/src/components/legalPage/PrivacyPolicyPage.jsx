@@ -1,13 +1,50 @@
 import LegalPage from './LegalPage';
 
 const sections = [
-  { heading: 'Information we collect', paragraphs: ['When you enquire or book an event, MGT may collect your name, email address, mobile number, event and booking details, and any information you choose to provide. Campaign parameters such as UTM source, medium and campaign may also be recorded to understand how visitors find an event.', 'When you pay online, Razorpay and the selected payment provider process payment instrument details. MGT receives payment and order references and the status needed to verify your booking; do not send card, bank or UPI credentials to MGT.'] },
-  { heading: 'How we use information', bullets: ['To create and manage bookings, verify payment, support entry and send event updates.', 'To respond to questions, investigate payment or booking problems, and protect the service against misuse.', 'To understand site and campaign performance and meet applicable legal or accounting obligations.'] },
-  { heading: 'Sharing and payment processing', paragraphs: ['We share only the information needed with event organisers, service providers supporting our booking operations, and payment processors such as Razorpay. Razorpay processes payments under its own terms and privacy policy. We do not sell booking contact details.', 'Payment providers, banks and card networks may process information under their own privacy notices and applicable rules. Please review the provider’s terms presented during payment.'] },
-  { heading: 'Retention and security', paragraphs: ['We keep booking and transaction records for as long as needed to provide the service, resolve disputes and meet applicable record-keeping requirements. We use reasonable safeguards for the information we control. No online transmission or storage method can be guaranteed completely secure.'] },
-  { heading: 'Your choices and contact', paragraphs: ['You may ask to access, correct or delete personal information by writing to [business privacy/support email]. Some transaction records may need to be retained where required for legal, accounting or dispute-resolution purposes. Include enough information to identify your booking, but never include payment passwords, PINs or full card details.'] },
+  {
+    heading: 'Information collected',
+    paragraphs: [
+      'When you submit an event booking, MGT collects the name, email address, mobile number, date of birth, region or neighbourhood, and occupation information you provide, together with the event and booking identifiers. Payment order and transaction references and payment status are also used to confirm a booking. MGT does not collect your card security code, UPI PIN or banking password.',
+      'The website may record campaign parameters included in a page link, such as UTM source, medium or campaign, to understand which campaign brought a visitor to an event page.',
+    ],
+  },
+  {
+    heading: 'Browser storage',
+    paragraphs: [
+      'While a booking is unpaid, the form draft and checkout details are stored in your browser’s local storage so you can continue if you navigate away or refresh. After payment is successfully verified, MGT removes those draft and checkout entries. The booking confirmation needed to display your ticket may remain in session storage for the current browser session. You can clear browser storage through your browser settings.',
+    ],
+  },
+  {
+    heading: 'How information is used',
+    bullets: [
+      'To create and administer event bookings, verify payments and provide admission details.',
+      'To send event, schedule, venue or joining-instruction updates and respond to customer support requests.',
+      'To investigate disputed or failed payments, prevent misuse and maintain transaction records.',
+      'To meet applicable accounting, legal and regulatory requirements.',
+    ],
+  },
+  {
+    heading: 'When information is shared',
+    paragraphs: [
+      'MGT shares relevant booking details with the event host or organiser so they can manage attendance and communicate event instructions. Payment details are handled by Razorpay and the payment providers involved in the payment method you select. MGT may also use service providers that support hosting, communication and booking operations, with access limited to what is needed for their services.',
+      'MGT does not sell attendee contact information. Information may be disclosed where required by law or to address fraud, security incidents, disputes or the protection of attendees and the service.',
+    ],
+  },
+  {
+    heading: 'Retention and security',
+    paragraphs: [
+      'MGT retains booking and transaction records for the period needed to administer events, respond to support requests, resolve disputes and meet applicable record-keeping obligations. Information that is no longer needed is deleted or de-identified where reasonably practicable.',
+      'MGT uses reasonable administrative and technical safeguards for information under its control. No internet transmission or storage system can be guaranteed completely secure. Please do not send payment credentials or passwords in a support request.',
+    ],
+  },
+  {
+    heading: 'Your requests and contact',
+    paragraphs: [
+      'You may contact MGT to request access to or correction of booking information, or to raise a privacy concern. Include the event name and booking reference so the request can be reviewed. Some transaction records may need to be retained where required for legal, accounting or dispute-resolution purposes.',
+    ],
+  },
 ];
 
 export default function PrivacyPolicyPage() {
-  return <LegalPage title="Privacy Policy" updated="3 December 2026" intro="This policy describes how Mumbai Get Together (MGT) handles information when you browse event listings, contact us or make a booking." sections={sections} />;
+  return <LegalPage title="Privacy Policy" updated="3 December 2026" intro="This policy explains how Mumbai Get Together collects, uses, stores and shares information when you browse events, make a booking or contact support." sections={sections} />;
 }
