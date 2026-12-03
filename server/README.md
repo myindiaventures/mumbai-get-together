@@ -36,3 +36,5 @@ Bookings created through this endpoint start as `awaiting_payment`. `POST /api/v
 ## Event API
 
 Events are managed through `GET /api/v1/event` and the existing event endpoints. The booking response includes event title, date, time, venue, location and current price for client display.
+
+When creating an event, include `razorpayPaymentButtonId` with the `pl_...` Payment Button ID copied from the Razorpay dashboard. The event page loads the button configured on that event.

@@ -2,7 +2,7 @@ import Event from "../model/event.model.js";
 
 export const createEvent = async (req, res) => {
     try {
-        const { title, description, date, time, venue, location, sellingPrice, discountedPrice } = req.body;
+        const { title, description, date, time, venue, location, sellingPrice, discountedPrice, razorpayPaymentButtonId } = req.body;
 
         const newEvent = new Event({
             title,
@@ -12,7 +12,8 @@ export const createEvent = async (req, res) => {
             venue,
             location,
             sellingPrice,
-            discountedPrice
+            discountedPrice,
+            razorpayPaymentButtonId
         });
 
         await newEvent.save();

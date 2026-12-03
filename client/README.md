@@ -4,7 +4,7 @@
 
 Set `VITE_API_BASE_URL` in `.env` to the backend API base, including `/api/v1`. Local development defaults to `http://localhost:5000/api/v1`; see `.env.example`. For Vercel, set `VITE_API_BASE_URL` in the frontend project's Environment Variables to the deployed backend URL and redeploy so Vite includes it in the client build.
 
-The event flow uses `GET /event`, `GET /event/:eventId`, and `POST /booking`. On form submission the client creates a booking, saves the backend booking ID locally, stays on the event page, and launches the Razorpay Payment Button (`pl_U7ZDVAyZqUQ5QK`). Configure this button's successful-payment redirect to `/event/<eventId>/q?success=true` in the Razorpay dashboard. That route marks the booking paid and redirects to `/booking/<bookingId>`, where the client fetches the booking and renders its QR ticket and WhatsApp link.
+The event flow uses `GET /event`, `GET /event/:eventId`, and `POST /booking`. Each event stores its Razorpay Payment Button ID in `razorpayPaymentButtonId`. On form submission the client creates a booking, saves the backend booking ID locally, stays on the event page, and launches that event's Razorpay button. Configure the button's successful-payment redirect to `/event/<eventId>/q?success=true` in the Razorpay dashboard. That route marks the booking paid and redirects to `/booking/<bookingId>`, where the client fetches the booking and renders its QR ticket and WhatsApp link.
 
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 

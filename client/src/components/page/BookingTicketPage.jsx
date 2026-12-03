@@ -21,6 +21,9 @@ export default function BookingTicketPage() {
   const booking = currentView?.booking;
   const event = currentView?.event;
   const error = currentView?.error;
+  const bookingUrl = booking?.bookingId
+    ? new URL(`/booking/${encodeURIComponent(booking.bookingId)}`, window.location.origin).toString()
+    : '';
 
   useEffect(() => {
     let active = true;
@@ -98,7 +101,7 @@ export default function BookingTicketPage() {
                   <div><p className="text-xs uppercase tracking-wide text-surface-500">Booking ID</p><p className="mt-1 break-all font-mono text-xs text-surface-300">{booking.bookingId}</p></div>
                 </div>
                 <div className="mx-auto rounded-2xl bg-white p-3">
-                  <QRCodeSVG value={booking.bookingId} size={176} level="H" includeMargin />
+                  <QRCodeSVG value={bookingUrl} size={176} level="H" includeMargin />
                 </div>
               </div>
             </article>

@@ -1,6 +1,6 @@
 # Mumbai Get Together
 
-Mumbai Get Together is an events site with a React client and an Express/MongoDB API. The client creates a pending booking before checkout, then launches the Razorpay Payment Button `pl_U7ZDVAyZqUQ5QK`.
+Mumbai Get Together is an events site with a React client and an Express/MongoDB API. Each event stores its Razorpay Payment Button ID in `razorpayPaymentButtonId`; the client creates a pending booking before checkout and launches the button configured on that event.
 
 Configure the button's successful-payment redirect to `/event/<eventId>/q?success=true` on the deployed client. That route marks the existing booking paid and redirects to `/booking/<bookingId>`, where the ticket is fetched from the API and rendered with a QR code and WhatsApp community link.
 

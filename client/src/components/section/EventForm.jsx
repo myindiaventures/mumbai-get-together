@@ -43,11 +43,11 @@ export default function EventForm({ event }) {
   }, [event.eventId, values]);
 
   useEffect(() => {
-    if (!paymentFormRef.current) return undefined;
+    if (!paymentFormRef.current || !event.razorpayPaymentButtonId) return undefined;
     const form = paymentFormRef.current;
     const script = document.createElement('script');
     script.src = 'https://checkout.razorpay.com/v1/payment-button.js';
-    script.dataset.payment_button_id = 'pl_U7ZDVAyZqUQ5QK';
+    script.dataset.payment_button_id = event.razorpayPaymentButtonId;
     script.async = true;
     script.onload = () => setPaymentScriptLoaded(true);
     script.onerror = () => setPaymentHint('The Razorpay payment button could not load. Please refresh and try again.');
@@ -57,7 +57,7 @@ export default function EventForm({ event }) {
       script.remove();
       form.replaceChildren();
     };
-  }, []);
+  }, [event.razorpayPaymentButtonId]);
 
   useEffect(() => {
     if (!paymentReady || !paymentScriptLoaded || paymentTriggeredRef.current) return;
@@ -100,6 +100,10 @@ export default function EventForm({ event }) {
     setTouched(Object.fromEntries(Object.keys(values).map((key) => [key, true])));
     setRequestError('');
     if (Object.keys(validationErrors).length) return;
+    if (!event.razorpayPaymentButtonId) {
+      setRequestError('Payments are not configured for this event. Please contact support.');
+      return;
+    }
 
     setSubmitting(true);
     try {

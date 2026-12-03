@@ -48,6 +48,12 @@ const eventSchema = new mongoose.Schema(
             default: 19,
             required: [true, "Event discounted price is required."],
             min: [0, "Event discount price cannot be negative."]
+        },
+        razorpayPaymentButtonId: {
+            type: String,
+            required: [true, "Razorpay Payment Button ID is required."],
+            trim: true,
+            match: [/^pl_[A-Za-z0-9]+$/, "Enter a valid Razorpay Payment Button ID."]
         }
     },
     {
