@@ -33,6 +33,11 @@ const eventSchema = new mongoose.Schema(
             required: [true, "Event venue is required"],
             trim: true
         },
+        location: {
+            type: String,
+            trim: true,
+            default: ''
+        },
         sellingPrice: {
             type: Number,
             required: [true, "Event selling price is required"],

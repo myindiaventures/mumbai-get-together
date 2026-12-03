@@ -2,15 +2,34 @@ import { lazy, Suspense } from 'react';
 import { Routes, Route } from 'react-router-dom';
 
 const HomePage = lazy(() => import('./components/page/HomePage'));
+const EventsPage = lazy(() => import('./components/page/EventsPage'));
+const EventPage = lazy(() => import('./components/page/EventPage'));
+const PaymentPage = lazy(() => import('./components/page/PaymentPage'));
+const TermsAndConditionsPage = lazy(() => import('./components/legalPage/TermsAndConditionsPage'));
+const PrivacyPolicyPage = lazy(() => import('./components/legalPage/PrivacyPolicyPage'));
+const CancellationAndRefundPolicy = lazy(() => import('./components/legalPage/CancellationAndRefundPolicy'));
+const ShippingAndDeliveryPolicyPage = lazy(() => import('./components/legalPage/ShippingAndDeliveryPolicyPage'));
+
+// loaders
+import Loader from './components/ui/Loader';
 
 const App = () => {
   return (
-    <>
-      <Suspense fallback={<div>Loading...</div>}>
+    <div className="min-h-screen bg-surface-950 font-rubik text-surface-100">
+      <Suspense fallback={<Loader />}>
         <Routes>
-          <Route path='/' element={<HomePage />}/>
+          <Route path='/' element={<HomePage />} />
+          <Route path='/events' element={<EventsPage />} />
+          <Route path='/event/:eventId' element={<EventPage />} />
+          <Route path='/payment/:bookingId' element={<PaymentPage />} />
+          <Route path='/terms-and-conditions' element={<TermsAndConditionsPage />} />
+          <Route path='/privacy-policy' element={<PrivacyPolicyPage />} />
+          <Route path='/cancellation-and-refund-policy' element={<CancellationAndRefundPolicy />} />
+          <Route path='/shipping-and-delivery-policy' element={<ShippingAndDeliveryPolicyPage />} />
         </Routes>
       </Suspense>
-    </>
+    </div>
   )
 }
+
+export default App;

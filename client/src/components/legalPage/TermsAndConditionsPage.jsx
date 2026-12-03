@@ -1,11 +1,13 @@
-import React from 'react'
+import LegalPage from './LegalPage';
 
-const TermsAndConditionsPage = () => {
-  return (
-    <div>
-      
-    </div>
-  )
+const sections = [
+  { heading: 'Using this site', paragraphs: ['Mumbai Get Together (MGT) shares information about social gatherings and events in Mumbai. By using this site or booking an event, you agree to these terms and the event-specific details shown at checkout.', 'You must provide accurate contact and booking information, be legally able to make the booking, and keep your confirmation details available when attending.'] },
+  { heading: 'Event details and tickets', paragraphs: ['Each event listing is the source of truth for its date, time, venue, price, age or entry conditions, and inclusions. Please review those details before paying. Entry is subject to the event organiser’s reasonable instructions and venue rules.', 'A booking is confirmed only after payment is successfully verified and MGT issues a booking confirmation. If a payment is debited but you do not receive confirmation, contact [business support email] with your payment reference; do not make a duplicate payment until the status is checked.'] },
+  { heading: 'Prices and payments', paragraphs: ['Prices are displayed in Indian rupees unless an event listing says otherwise. Any applicable charges will be shown before you confirm payment.', 'Online payments are collected through Razorpay and its available payment methods. Razorpay facilitates payment processing; MGT remains responsible for the event listing, booking, event delivery and any refund due under the event terms. MGT does not ask you to share or store your card number, PIN, CVV, UPI PIN or banking password.'] },
+  { heading: 'Changes, cancellation and conduct', paragraphs: ['An event may be updated, rescheduled or cancelled for operational or safety reasons. The event-specific cancellation and refund terms apply; see the Cancellation & Refund Policy. MGT will use the contact details supplied with the booking to communicate material changes.', 'Attendees must follow venue rules and treat other participants respectfully. MGT or the event organiser may refuse or end admission where conduct creates a safety risk or materially disrupts the event.'] },
+  { heading: 'Contact and complaints', paragraphs: ['For booking, event or payment questions, contact [business support email] and include your event name, booking reference and the email or phone number used at checkout. Do not send full payment instrument credentials.'] },
+];
+
+export default function TermsAndConditionsPage() {
+  return <LegalPage title="Terms & Conditions" updated="3 December 2026" intro="These terms explain how event listings and bookings on Mumbai Get Together work, including payments handled through Razorpay." sections={sections} />;
 }
-
-export default TermsAndConditionsPage;

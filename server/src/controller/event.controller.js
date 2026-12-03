@@ -2,7 +2,7 @@ import Event from "../model/event.model.js";
 
 export const createEvent = async (req, res) => {
     try {
-        const { title, description, date, time, venue, sellingPrice, discountedPrice } = req.body;
+        const { title, description, date, time, venue, location, sellingPrice, discountedPrice } = req.body;
 
         const newEvent = new Event({
             title,
@@ -10,6 +10,7 @@ export const createEvent = async (req, res) => {
             date,
             time,
             venue,
+            location,
             sellingPrice,
             discountedPrice
         });
@@ -59,7 +60,7 @@ export const getEventById = async (req, res) => {
             })
         }
 
-        const event = await Event.find({ eventId: eventId });
+        const event = await Event.findOne({ eventId: eventId });
 
         if (!event) {
             return res.status(404).json({
@@ -95,7 +96,7 @@ export const deleteEventById = async (req, res) => {
 
         const event = await Event.deleteOne({ eventId: eventId });
 
-        if (!event) {
+        if (event.deletedCount === 0) {
             return res.status(404).json({
                 success: false,
                 message: `Event not found.`
