@@ -47,7 +47,7 @@ export default function EventForm({ event }) {
     const form = paymentFormRef.current;
     const script = document.createElement('script');
     script.src = 'https://checkout.razorpay.com/v1/payment-button.js';
-    script.dataset.payment_button_id = 'pl_U7YCjzm8biVaSu';
+    script.dataset.payment_button_id = 'pl_U7ZDVAyZqUQ5QK';
     script.async = true;
     script.onload = () => setPaymentScriptLoaded(true);
     script.onerror = () => setPaymentHint('The Razorpay payment button could not load. Please refresh and try again.');
