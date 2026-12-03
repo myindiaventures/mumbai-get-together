@@ -10,12 +10,16 @@ export default function PaymentSuccessRedirectPage() {
   const { eventId } = useParams();
   const { search } = useLocation();
   const navigate = useNavigate();
-  const successFlag = new URLSearchParams(search).get('success') === 'true';
+  const returnedStatus = new URLSearchParams(search).get('success');
+  // Razorpay can append or normalize callback query parameters. The dedicated
+  // /q route plus the matching pending backend booking is the return signal;
+  // only stop when the provider explicitly reports success=false.
+  const successFlag = returnedStatus !== 'false';
   const [pendingCheckout] = useState(() => readPendingHostedCheckout());
   const hasMatchingBooking = Boolean(pendingCheckout?.bookingId && pendingCheckout.eventId === eventId);
   const [state, setState] = useState(() => successFlag && hasMatchingBooking ? 'loading' : 'error');
   const [error, setError] = useState(() => {
-    if (!successFlag) return 'This page only completes a booking after the payment provider returns a successful result.';
+    if (!successFlag) return 'The payment provider reported that this payment did not succeed.';
     if (!hasMatchingBooking) return 'We could not find the booking ID for this event in this browser. Please contact support.';
     return '';
   });
