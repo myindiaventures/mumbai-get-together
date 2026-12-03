@@ -4,20 +4,20 @@ const sections = [
   {
     heading: 'Information collected',
     paragraphs: [
-      'When you submit an event booking, MGT collects the name, email address, mobile number, date of birth, region or neighbourhood, and occupation information you provide, together with the event and booking identifiers. Payment order and transaction references and payment status are also used to confirm a booking. MGT does not collect your card security code, UPI PIN or banking password.',
+      'When you complete an event booking, MGT collects the name, email address, mobile number, date of birth, region or neighbourhood, and occupation information you provide, together with the event and booking identifiers. The booking is recorded after the browser reaches the configured payment success route; the MGT API does not independently verify Razorpay transaction details. MGT does not collect your card security code, UPI PIN or banking password.',
       'The website may record campaign parameters included in a page link, such as UTM source, medium or campaign, to understand which campaign brought a visitor to an event page.',
     ],
   },
   {
     heading: 'Browser storage',
     paragraphs: [
-      'While a booking is awaiting payment, the form draft and pending checkout name are stored in your browser’s local storage so they remain available while you complete Razorpay checkout. When the browser returns to the MGT thank-you page, MGT removes the draft and pending checkout details. If you leave checkout without returning, those details remain in this browser until you return or clear browser storage through your browser settings.',
+      'While a booking is awaiting payment, the form details and pending booking reference are stored in your browser’s local storage so they remain available while you complete Razorpay checkout. After the success return confirms the booking, MGT removes those pending details from local storage. If you leave checkout without returning, the pending data remains in this browser until you return or clear browser storage through your browser settings.',
     ],
   },
   {
     heading: 'How information is used',
     bullets: [
-      'To create and administer event bookings, verify payments and provide admission details.',
+      'To create event bookings after the payment provider redirects to the success page and provide admission details.',
       'To send event, schedule, venue or joining-instruction updates and respond to customer support requests.',
       'To investigate disputed or failed payments, prevent misuse and maintain transaction records.',
       'To meet applicable accounting, legal and regulatory requirements.',

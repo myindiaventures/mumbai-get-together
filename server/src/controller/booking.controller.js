@@ -77,7 +77,7 @@ export const createBooking = async (req, res) => {
 
         return res.status(201).json({
             success: true,
-            message: 'Booking details saved. Continue to Razorpay checkout.',
+            message: 'Booking created. Continue to Razorpay checkout.',
             data: {
                 bookingId: booking.bookingId,
                 status: booking.status,
@@ -99,6 +99,33 @@ export const createBooking = async (req, res) => {
             success: false,
             message: duplicate ? 'A record with this booking or payment reference already exists.' : validationMessage(error)
         });
+    }
+};
+
+export const confirmBookingPayment = async (req, res) => {
+    try {
+        const bookingId = String(req.params.bookingId || '').trim();
+        if (!bookingId) {
+            return res.status(400).json({ success: false, message: 'Booking ID is required.' });
+        }
+
+        const booking = await Booking.findOneAndUpdate(
+            { bookingId },
+            { $set: { status: BOOKING_STATUS.PAID } },
+            { new: true, runValidators: true }
+        ).lean();
+
+        if (!booking) {
+            return res.status(404).json({ success: false, message: 'Booking not found.' });
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: 'Payment success recorded and booking confirmed.',
+            data: { bookingId: booking.bookingId, status: booking.status }
+        });
+    } catch {
+        return res.status(500).json({ success: false, message: 'Could not confirm booking payment.' });
     }
 };
 

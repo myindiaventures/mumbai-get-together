@@ -11,7 +11,7 @@ const sections = [
   {
     heading: 'Bookings and admission',
     paragraphs: [
-      'A booking request is accepted after the payment is successfully verified and MGT displays a booking confirmation. Keep the confirmation and QR code available for check-in. Admission is for the named attendee unless the listing expressly permits transfer.',
+      'A booking request is recorded when Razorpay redirects to the event success page and MGT displays a booking confirmation. Keep the confirmation and QR code available for check-in. Admission is for the named attendee unless the listing expressly permits transfer.',
       'You are responsible for providing accurate name, email and mobile details. MGT uses these details to administer your booking and send event-related updates. Entry remains subject to the venue’s safety instructions and reasonable event rules.',
     ],
   },

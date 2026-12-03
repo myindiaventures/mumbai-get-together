@@ -58,7 +58,6 @@ export function clearBookingDetails(bookingId, eventId) {
     if (eventId) window.localStorage.removeItem(draftKey(eventId));
     if (bookingId) {
       window.localStorage.removeItem(`mgt-checkout-${bookingId}`);
-      window.sessionStorage.removeItem(`mgt-ticket-${bookingId}`);
     }
     window.localStorage.removeItem(checkoutKey);
   } catch {

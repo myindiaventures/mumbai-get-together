@@ -1,0 +1,61 @@
+import { useEffect, useState } from 'react';
+import { AlertCircle, LoaderCircle } from 'lucide-react';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { confirmBookingPayment } from '../../actions/bookings';
+import { clearBookingDetails, readPendingHostedCheckout } from '../../lib/bookingStorage';
+import Footer from '../section/Footer';
+import Header from '../section/Header';
+
+export default function PaymentSuccessRedirectPage() {
+  const { eventId } = useParams();
+  const { search } = useLocation();
+  const navigate = useNavigate();
+  const successFlag = new URLSearchParams(search).get('success') === 'true';
+  const [pendingCheckout] = useState(() => readPendingHostedCheckout());
+  const hasMatchingBooking = Boolean(pendingCheckout?.bookingId && pendingCheckout.eventId === eventId);
+  const [state, setState] = useState(() => successFlag && hasMatchingBooking ? 'loading' : 'error');
+  const [error, setError] = useState(() => {
+    if (!successFlag) return 'This page only completes a booking after the payment provider returns a successful result.';
+    if (!hasMatchingBooking) return 'We could not find the booking ID for this event in this browser. Please contact support.';
+    return '';
+  });
+
+  useEffect(() => {
+    if (state !== 'loading') return undefined;
+    let active = true;
+    confirmBookingPayment(pendingCheckout.bookingId)
+      .then((result) => {
+        if (!active) return;
+        if (result.status !== 'paid') throw new Error('The booking is not marked as paid yet.');
+        clearBookingDetails(pendingCheckout.bookingId, eventId);
+        navigate(`/booking/${encodeURIComponent(result.bookingId)}`, { replace: true });
+      })
+      .catch((requestError) => {
+        if (!active) return;
+        setError(requestError.response?.data?.message || requestError.message || 'We could not confirm this booking. Please try again.');
+        setState('error');
+      });
+    return () => { active = false; };
+  }, [eventId, navigate, pendingCheckout, state]);
+
+  return (
+    <div className="flex min-h-screen flex-col bg-surface-950 font-rubik text-surface-100">
+      <Header />
+      <main className="mx-auto flex w-full max-w-4xl flex-1 items-center px-5 py-24 sm:px-8">
+        <section className="mx-auto w-full max-w-xl rounded-3xl border border-surface-800 bg-surface-900 p-7 text-center sm:p-10">
+          {state === 'loading' ? <>
+            <LoaderCircle className="mx-auto size-8 animate-spin text-success-green-400" aria-hidden="true" />
+            <h1 className="mt-5 text-2xl font-semibold text-surface-50">Confirming your payment</h1>
+            <p className="mt-3 text-sm leading-6 text-surface-400">We’re confirming your booking before opening the ticket.</p>
+          </> : <>
+            <AlertCircle className="mx-auto size-8 text-critical-red-300" aria-hidden="true" />
+            <h1 className="mt-5 text-2xl font-semibold text-surface-50">We couldn’t confirm this booking</h1>
+            <p className="mt-3 text-sm leading-6 text-surface-300" role="alert">{error}</p>
+            {pendingCheckout?.bookingId && <p className="mt-4 break-all text-xs text-surface-500">Booking ID: {pendingCheckout.bookingId}</p>}
+          </>}
+        </section>
+      </main>
+      <Footer />
+    </div>
+  );
+}

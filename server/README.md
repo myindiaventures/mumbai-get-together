@@ -2,7 +2,7 @@
 
 ## Configuration
 
-Copy `.env.example` to `.env` and set the MongoDB connection string, host and port. The API stores event booking details; hosted payments are completed on the configured external product page and are not processed or verified by this API.
+Copy `.env.example` to `.env` and set the MongoDB connection string, host and port. The client creates a booking before opening Razorpay checkout. After Razorpay redirects to the event success route, the client calls the booking confirmation route to mark it paid. The API does not independently verify the Razorpay transaction.
 
 Install and start the API from this directory with `npm install` and `npm run dev` (or `npm start`).
 
@@ -22,9 +22,9 @@ Create a booking with `POST /api/v1/booking`:
 }
 ```
 
-`occupation` must be `Working Professional`, `Student`, or `Both`. `region` is free text. `dob` must be a valid `YYYY-MM-DD` date and cannot be in the future. The response returns `data.bookingId`; the client saves the attendee name for the hosted payment return screen, then sends the customer to the external payment product.
+`occupation` must be `Working Professional`, `Student`, or `Both`. `region` is free text. `dob` must be a valid `YYYY-MM-DD` date and cannot be in the future. The API generates and returns `data.bookingId`; the client keeps that ID locally while payment is pending. The ticket page fetches the booking by this ID before rendering the QR code.
 
-The booking status remains `awaiting_payment`. This API does not receive a payment callback and does not verify payment status.
+Bookings created through this endpoint start as `awaiting_payment`. `POST /api/v1/booking/:bookingId/confirm` marks a booking `paid` when the frontend receives the configured success redirect. This is a redirect-based assumption, not a verified Razorpay payment callback.
 
 ## Booking administration routes
 

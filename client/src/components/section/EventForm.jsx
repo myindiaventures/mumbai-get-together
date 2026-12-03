@@ -34,47 +34,48 @@ export default function EventForm({ event }) {
   const [requestError, setRequestError] = useState('');
   const [paymentReady, setPaymentReady] = useState(false);
   const [paymentHint, setPaymentHint] = useState('');
+  const [paymentScriptLoaded, setPaymentScriptLoaded] = useState(false);
   const paymentFormRef = useRef(null);
+  const paymentTriggeredRef = useRef(false);
 
   useEffect(() => {
     saveBookingDraft(event.eventId, values);
   }, [event.eventId, values]);
 
   useEffect(() => {
-    if (!paymentReady || !paymentFormRef.current) return undefined;
-
+    if (!paymentFormRef.current) return undefined;
     const form = paymentFormRef.current;
     const script = document.createElement('script');
-    let activationInterval;
     script.src = 'https://checkout.razorpay.com/v1/payment-button.js';
     script.dataset.payment_button_id = 'pl_U7YCjzm8biVaSu';
     script.async = true;
-    script.onload = () => {
-      // Razorpay renders its own control inside this form. Try to activate it
-      // after the booking is saved; keep it visible as a fallback if the
-      // browser requires a direct user click to open checkout.
-      let attempts = 0;
-      activationInterval = window.setInterval(() => {
-        const button = form.querySelector('button, input[type="submit"], [role="button"]');
-        if (button) {
-          window.clearInterval(activationInterval);
-          button.click();
-          setPaymentHint('If checkout did not open, use the Razorpay button below.');
-        } else if (++attempts >= 30) {
-          window.clearInterval(activationInterval);
-          setPaymentHint('Your booking is saved. Use the Razorpay button below to continue.');
-        }
-      }, 100);
-    };
-    script.onerror = () => setPaymentHint('Your booking is saved, but the payment button could not load. Refresh this page to try again.');
+    script.onload = () => setPaymentScriptLoaded(true);
+    script.onerror = () => setPaymentHint('The Razorpay payment button could not load. Please refresh and try again.');
     form.appendChild(script);
 
     return () => {
-      if (activationInterval) window.clearInterval(activationInterval);
       script.remove();
       form.replaceChildren();
     };
-  }, [paymentReady]);
+  }, []);
+
+  useEffect(() => {
+    if (!paymentReady || !paymentScriptLoaded || paymentTriggeredRef.current) return;
+    let attempts = 0;
+    const interval = window.setInterval(() => {
+      const button = paymentFormRef.current?.querySelector('button, input[type="submit"], [role="button"]');
+      if (button) {
+        window.clearInterval(interval);
+        paymentTriggeredRef.current = true;
+        button.click();
+        setPaymentHint('If checkout did not open, use the Razorpay button below.');
+      } else if (++attempts >= 30) {
+        window.clearInterval(interval);
+        setPaymentHint('Your details are saved on this device. Use the Razorpay button below to continue.');
+      }
+    }, 100);
+    return () => window.clearInterval(interval);
+  }, [paymentReady, paymentScriptLoaded]);
 
   const validateField = (field, value) => {
     const next = { ...values, [field]: value };
@@ -103,14 +104,20 @@ export default function EventForm({ event }) {
     setSubmitting(true);
     try {
       const result = await createBooking({ ...values, eventId: event.eventId });
+      if (!result?.bookingId) throw new Error('The booking service did not return a booking ID.');
+
       savePendingHostedCheckout({
         bookingId: result.bookingId,
         eventId: event.eventId,
         name: values.name.trim(),
+        profile: { ...values, name: values.name.trim(), email: values.email.trim() },
       });
+      paymentTriggeredRef.current = false;
       setPaymentReady(true);
+      setPaymentHint(paymentScriptLoaded ? 'Booking ID received. Opening Razorpay checkout…' : 'Booking ID received. Preparing Razorpay checkout…');
     } catch (error) {
-      setRequestError(error.response?.data?.message || 'We could not save your booking details. Please try again.');
+      setRequestError(error.response?.data?.message || error.message || 'We could not save your booking details. Please try again.');
+    } finally {
       setSubmitting(false);
     }
   };
@@ -185,19 +192,17 @@ export default function EventForm({ event }) {
           />
         </Field>
 
-        {requestError && <p className="rounded-xl border border-critical-red-800 bg-critical-red-950/50 p-3 text-sm text-critical-red-200" role="alert">{requestError}</p>}
         <p className="text-xs leading-5 text-surface-500">By continuing, you agree to our <Link className="text-surface-300 underline underline-offset-4 hover:text-surface-50" to="/terms-and-conditions">Terms</Link> and <Link className="text-surface-300 underline underline-offset-4 hover:text-surface-50" to="/privacy-policy">Privacy Policy</Link>.</p>
+        {requestError && <p className="rounded-xl border border-critical-red-800 bg-critical-red-950/50 p-3 text-sm text-critical-red-200" role="alert">{requestError}</p>}
         <Button className="w-full" size="lg" type="submit" disabled={submitting || paymentReady}>
           {submitting ? <><LoaderCircle className="size-4 animate-spin" /> Saving booking…</> : paymentReady ? <>Booking saved <ArrowRight className="size-4" /></> : <>Continue to payment <ArrowRight className="size-4" /></>}
         </Button>
       </form>
-      {paymentReady && (
-        <div className="mt-4 space-y-3 rounded-2xl border border-surface-700 bg-surface-950 p-4" aria-live="polite">
-          <p className="text-sm text-surface-300">Your booking details are saved. Continue securely with Razorpay.</p>
-          <form ref={paymentFormRef} aria-label="Razorpay payment" />
-          {paymentHint && <p className="text-xs text-surface-400">{paymentHint}</p>}
-        </div>
-      )}
+      <div className={paymentReady ? 'mt-4 space-y-3 rounded-2xl border border-surface-700 bg-surface-950 p-4' : 'absolute left-[-10000px] top-auto h-px w-px overflow-hidden'} aria-live="polite">
+        {paymentReady && <p className="text-sm text-surface-300">Booking ID received. Complete your payment to open your ticket.</p>}
+        <form ref={paymentFormRef} aria-label="Razorpay payment" />
+        {paymentReady && paymentHint && <p className="text-xs text-surface-400">{paymentHint}</p>}
+      </div>
     </section>
   );
 }

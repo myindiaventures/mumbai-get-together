@@ -5,7 +5,7 @@ const sections = [
     heading: 'Digital event admission',
     paragraphs: [
       'Mumbai Get Together sells admission to in-person and online events. No physical goods are shipped, so shipping charges, courier delivery and physical return procedures do not apply.',
-      'After payment is verified, the booking confirmation and QR ticket are displayed on the confirmation page. Save or download the ticket and keep it available for event check-in. A booking is treated as delivered when the confirmation and ticket are made available on that page.',
+      'After Razorpay redirects to the event success page, the booking confirmation and QR ticket are displayed. Save or download the ticket and keep it available for event check-in. The confirmation and ticket are made available on that page.',
     ],
   },
   {
