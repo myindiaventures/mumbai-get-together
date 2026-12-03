@@ -4,7 +4,7 @@ import { Routes, Route } from 'react-router-dom';
 const HomePage = lazy(() => import('./components/page/HomePage'));
 const EventsPage = lazy(() => import('./components/page/EventsPage'));
 const EventPage = lazy(() => import('./components/page/EventPage'));
-const PaymentPage = lazy(() => import('./components/page/PaymentPage'));
+const PaymentReturnPage = lazy(() => import('./components/page/PaymentReturnPage'));
 const ContactUsPage = lazy(() => import('./components/page/ContactUsPage'));
 const TermsAndConditionsPage = lazy(() => import('./components/legalPage/TermsAndConditionsPage'));
 const PrivacyPolicyPage = lazy(() => import('./components/legalPage/PrivacyPolicyPage'));
@@ -22,7 +22,7 @@ const App = () => {
           <Route path='/' element={<HomePage />} />
           <Route path='/events' element={<EventsPage />} />
           <Route path='/event/:eventId' element={<EventPage />} />
-          <Route path='/payment/:bookingId' element={<PaymentPage />} />
+          <Route path='/payment/return' element={<PaymentReturnPage />} />
           <Route path='/contact-us' element={<ContactUsPage />} />
           <Route path='/terms-and-conditions' element={<TermsAndConditionsPage />} />
           <Route path='/privacy-policy' element={<PrivacyPolicyPage />} />

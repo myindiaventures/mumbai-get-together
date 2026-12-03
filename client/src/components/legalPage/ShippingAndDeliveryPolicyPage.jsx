@@ -23,7 +23,7 @@ const sections = [
   {
     heading: 'Payment and confirmation support',
     paragraphs: [
-      'Razorpay facilitates online payment processing; MGT remains responsible for providing the event admission. If your payment appears successful but the confirmation page does not show a ticket, contact MGT with the event name and payment or order reference. Do not share payment passwords, PINs or one-time passwords.',
+      'Payment is completed through Razorpay checkout; MGT remains responsible for administering the booking and event. If you complete payment but do not return to the MGT thank-you page, contact MGT with the event name and payment reference so the booking can be reviewed. Do not share payment passwords, PINs or one-time passwords.',
     ],
   },
 ];

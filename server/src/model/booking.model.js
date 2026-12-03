@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
 import { v7 as uuidv7 } from 'uuid';
-import { BOOKING_STATUS, OCCUPATION, PAYMENT_STATUS } from '../constant/constant.js';
+import { BOOKING_STATUS, OCCUPATION } from '../constant/constant.js';
 
 const hasVowel = (word) => {
     const latinBaseLetters = word.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -31,19 +31,6 @@ const isNotFutureDateOfBirth = (value) => {
     const today = Object.fromEntries(todayParts.map(({ type, value: part }) => [type, part]));
     return value.toISOString().slice(0, 10) <= `${today.year}-${today.month}-${today.day}`;
 };
-
-const paymentSchema = new mongoose.Schema({
-    orderId: { type: String, trim: true },
-    paymentId: { type: String, trim: true },
-    amountPaise: { type: Number, min: 100 },
-    currency: { type: String, enum: ['INR'], default: 'INR' },
-    status: {
-        type: String,
-        enum: Object.values(PAYMENT_STATUS),
-        default: PAYMENT_STATUS.PENDING
-    },
-    verifiedAt: { type: Date }
-}, { _id: false });
 
 const bookingSchema = new mongoose.Schema({
     bookingId: {
@@ -105,14 +92,10 @@ const bookingSchema = new mongoose.Schema({
         type: String,
         enum: ['Yes', 'No']
     },
-    payment: {
-        type: paymentSchema,
-        default: () => ({})
-    },
     status: {
         type: String,
         enum: Object.values(BOOKING_STATUS),
-        default: BOOKING_STATUS.PENDING_PAYMENT,
+        default: BOOKING_STATUS.AWAITING_PAYMENT,
         index: true
     },
     utm_source: { type: String, trim: true, maxlength: 200 },
@@ -121,9 +104,6 @@ const bookingSchema = new mongoose.Schema({
     utm_term: { type: String, trim: true, maxlength: 200 },
     utm_content: { type: String, trim: true, maxlength: 200 }
 }, { timestamps: true });
-
-bookingSchema.index({ 'payment.orderId': 1 }, { unique: true, sparse: true });
-bookingSchema.index({ 'payment.paymentId': 1 }, { unique: true, sparse: true });
 
 const Booking = mongoose.models.Booking || mongoose.model('Booking', bookingSchema);
 

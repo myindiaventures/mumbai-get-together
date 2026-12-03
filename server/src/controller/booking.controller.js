@@ -72,12 +72,12 @@ export const createBooking = async (req, res) => {
             utm_campaign,
             utm_term,
             utm_content,
-            status: BOOKING_STATUS.PENDING_PAYMENT
+            status: BOOKING_STATUS.AWAITING_PAYMENT
         });
 
         return res.status(201).json({
             success: true,
-            message: 'Booking details saved. Create a payment order to continue.',
+            message: 'Booking details saved. Continue to Razorpay checkout.',
             data: {
                 bookingId: booking.bookingId,
                 status: booking.status,
@@ -102,32 +102,88 @@ export const createBooking = async (req, res) => {
     }
 };
 
-export const getBookingStatus = async (req, res) => {
+export const getAllBookings = async (req, res) => {
     try {
-        const booking = await Booking.findOne({ bookingId: req.params.bookingId })
-            .select('bookingId eventId eventTitle eventDate status payment.status payment.orderId payment.paymentId')
-            .lean();
+        const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
+        const limit = Math.min(100, Math.max(1, Number.parseInt(req.query.limit, 10) || 25));
+        const filter = {};
 
+        if (typeof req.query.eventId === 'string' && req.query.eventId.trim()) {
+            filter.eventId = req.query.eventId.trim();
+        }
+        if (typeof req.query.status === 'string' && req.query.status.trim()) {
+            filter.status = req.query.status.trim();
+        }
+
+        const [bookings, total] = await Promise.all([
+            Booking.find(filter)
+                .sort({ createdAt: -1 })
+                .skip((page - 1) * limit)
+                .limit(limit)
+                .lean(),
+            Booking.countDocuments(filter)
+        ]);
+
+        return res.status(200).json({
+            success: true,
+            data: bookings,
+            pagination: { page, limit, total, pages: Math.ceil(total / limit) }
+        });
+    } catch {
+        return res.status(500).json({ success: false, message: 'Could not retrieve bookings.' });
+    }
+};
+
+export const getBookingById = async (req, res) => {
+    try {
+        const bookingId = String(req.params.bookingId || '').trim();
+        if (!bookingId) {
+            return res.status(400).json({ success: false, message: 'Booking ID is required.' });
+        }
+
+        const booking = await Booking.findOne({ bookingId }).lean();
         if (!booking) {
+            return res.status(404).json({ success: false, message: 'Booking not found.' });
+        }
+
+        return res.status(200).json({ success: true, data: booking });
+    } catch {
+        return res.status(500).json({ success: false, message: 'Could not retrieve booking.' });
+    }
+};
+
+export const deleteBookingById = async (req, res) => {
+    try {
+        const bookingId = String(req.params.bookingId || '').trim();
+        if (!bookingId) {
+            return res.status(400).json({ success: false, message: 'Booking ID is required.' });
+        }
+
+        const result = await Booking.deleteOne({ bookingId });
+        if (result.deletedCount === 0) {
             return res.status(404).json({ success: false, message: 'Booking not found.' });
         }
 
         return res.status(200).json({
             success: true,
-            data: {
-                bookingId: booking.bookingId,
-                eventId: booking.eventId,
-                eventTitle: booking.eventTitle,
-                eventDate: booking.eventDate,
-                status: booking.status,
-                payment: {
-                    status: booking.payment?.status,
-                    orderId: booking.payment?.orderId,
-                    paymentId: booking.payment?.paymentId
-                }
-            }
+            message: 'Booking deleted successfully.',
+            data: { bookingId, deletedCount: result.deletedCount }
         });
-    } catch (error) {
-        return res.status(500).json({ success: false, message: error.message || 'Could not retrieve booking.' });
+    } catch {
+        return res.status(500).json({ success: false, message: 'Could not delete booking.' });
     }
 };
+
+export const deleteAllBookings = async (req, res) => {
+    try {
+        const result = await Booking.deleteMany({});
+        return res.status(200).json({
+            success: true,
+            message: 'Bookings deleted successfully.',
+            data: { deletedCount: result.deletedCount }
+        });
+    } catch {
+        return res.status(500).json({ success: false, message: 'Could not delete bookings.' });
+    }
+};
+

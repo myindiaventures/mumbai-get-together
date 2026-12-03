@@ -18,8 +18,8 @@ const sections = [
   {
     heading: 'Prices and payment',
     paragraphs: [
-      'Prices are shown in Indian rupees. The amount payable for an event is displayed before payment. Payments are processed through Razorpay and the payment methods it makes available at checkout. MGT is responsible for the event, booking, admission and any refund due under the published policy.',
-      'MGT does not request or store your card number, card security code, UPI PIN, banking password or other payment credentials. Enter payment details only in the secure payment interface presented by the payment provider.',
+      'Prices are shown in Indian rupees. The amount payable for an event is displayed before payment. After MGT saves your booking, Razorpay checkout opens so you can complete payment. MGT is responsible for the event, booking, admission and any refund due under the published policy.',
+      'Payment processing takes place through Razorpay checkout and is subject to the payment provider’s terms. MGT does not request or store your card number, card security code, UPI PIN, banking password or other payment credentials. Enter payment details only in the Razorpay checkout.',
     ],
   },
   {

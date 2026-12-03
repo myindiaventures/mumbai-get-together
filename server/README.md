@@ -2,15 +2,13 @@
 
 ## Configuration
 
-Copy `.env.example` to `.env` and set the MongoDB URI, server host/port, Razorpay API key ID, and Razorpay API key secret. Configure a separate `RAZORPAY_WEBHOOK_SECRET` in both the environment and the Razorpay Dashboard webhook settings. Keep `.env` private. The checkout key ID is returned by the order endpoint for the client; never expose the API secret.
-
-Live-key order creation is disabled outside production. Use Razorpay test credentials for local development and Vercel preview deployments; only the production deployment accepts live keys.
+Copy `.env.example` to `.env` and set the MongoDB connection string, host and port. The API stores event booking details; hosted payments are completed on the configured external product page and are not processed or verified by this API.
 
 Install and start the API from this directory with `npm install` and `npm run dev` (or `npm start`).
 
-## Booking and payment flow
+## Booking API
 
-1. Create a pending booking with `POST /api/v1/booking`:
+Create a booking with `POST /api/v1/booking`:
 
 ```json
 {
@@ -24,32 +22,17 @@ Install and start the API from this directory with `npm install` and `npm run de
 }
 ```
 
-`occupation` must be `Working Professional`, `Student`, or `Both`. `region` is free text. `dob` must be a valid `YYYY-MM-DD` date and cannot be in the future. The response returns `data.bookingId`.
+`occupation` must be `Working Professional`, `Student`, or `Both`. `region` is free text. `dob` must be a valid `YYYY-MM-DD` date and cannot be in the future. The response returns `data.bookingId`; the client saves the attendee name for the hosted payment return screen, then sends the customer to the external payment product.
 
-2. Create the payment order with `POST /api/v1/payment/order`:
+The booking status remains `awaiting_payment`. This API does not receive a payment callback and does not verify payment status.
 
-```json
-{ "bookingId": "<bookingId from step 1>" }
-```
+## Booking administration routes
 
-The server loads the event price from MongoDB and creates the Razorpay order in paise; the client must not submit or choose the charge amount. The response includes `keyId`, `bookingId`, and the Razorpay `order` fields for Checkout.
+`GET /api/v1/booking?page=1&limit=25` returns bookings newest first. `limit` is capped at 100. Optional filters: `eventId` and `status`. `GET /api/v1/booking/:bookingId` returns one booking by its public booking ID.
 
-3. After Checkout succeeds, verify it with `POST /api/v1/payment/verify` using the three fields returned by Razorpay Checkout:
-
-```json
-{
-  "razorpay_order_id": "<order id>",
-  "razorpay_payment_id": "<payment id>",
-  "razorpay_signature": "<checkout signature>"
-}
-```
-
-The server matches the order to its saved booking, validates the HMAC signature, then checks the payment with Razorpay. A booking is confirmed only after the payment is captured. A `202` response means payment is not captured yet; poll `GET /api/v1/booking/:bookingId` for status or let the webhook update it.
-
-## Webhooks
-
-Register `POST /api/v1/payment/webhook` in the Razorpay Dashboard and subscribe to `payment.captured` and `payment.failed`. Use the separate webhook secret in `RAZORPAY_WEBHOOK_SECRET`. The API validates the signature against the raw request bytes and processes events idempotently.
+- `DELETE /api/v1/booking/:bookingId` deletes one booking by its public booking ID.
+- `DELETE /api/v1/booking` deletes all booking records and returns the number deleted.
 
 ## Event API
 
-Events are managed through `GET /api/v1/event` and the existing event endpoints. The booking payment amount is based on the event's `discountedPrice` in rupees.
+Events are managed through `GET /api/v1/event` and the existing event endpoints. The booking response includes event title, date, time, venue, location and current price for client display.

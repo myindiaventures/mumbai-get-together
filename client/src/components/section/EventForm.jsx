@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, LoaderCircle } from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { createBooking } from '../../actions/bookings';
-import { readBookingDraft, saveBookingDraft, saveCheckoutDetails } from '../../lib/bookingStorage';
+import { readBookingDraft, saveBookingDraft, savePendingHostedCheckout } from '../../lib/bookingStorage';
 import { todayDateInputValue, validateBookingForm } from '../../lib/validation';
 import { Button } from '../ui/button';
 import { DatePicker } from '../ui/date-picker';
@@ -27,16 +27,54 @@ const digitsForIndianMobile = (value) => {
 };
 
 export default function EventForm({ event }) {
-  const navigate = useNavigate();
   const [values, setValues] = useState(() => readBookingDraft(event.eventId) || initialValues);
   const [errors, setErrors] = useState({});
   const [touched, setTouched] = useState({});
   const [submitting, setSubmitting] = useState(false);
   const [requestError, setRequestError] = useState('');
+  const [paymentReady, setPaymentReady] = useState(false);
+  const [paymentHint, setPaymentHint] = useState('');
+  const paymentFormRef = useRef(null);
 
   useEffect(() => {
     saveBookingDraft(event.eventId, values);
   }, [event.eventId, values]);
+
+  useEffect(() => {
+    if (!paymentReady || !paymentFormRef.current) return undefined;
+
+    const form = paymentFormRef.current;
+    const script = document.createElement('script');
+    let activationInterval;
+    script.src = 'https://checkout.razorpay.com/v1/payment-button.js';
+    script.dataset.payment_button_id = 'pl_U7YCjzm8biVaSu';
+    script.async = true;
+    script.onload = () => {
+      // Razorpay renders its own control inside this form. Try to activate it
+      // after the booking is saved; keep it visible as a fallback if the
+      // browser requires a direct user click to open checkout.
+      let attempts = 0;
+      activationInterval = window.setInterval(() => {
+        const button = form.querySelector('button, input[type="submit"], [role="button"]');
+        if (button) {
+          window.clearInterval(activationInterval);
+          button.click();
+          setPaymentHint('If checkout did not open, use the Razorpay button below.');
+        } else if (++attempts >= 30) {
+          window.clearInterval(activationInterval);
+          setPaymentHint('Your booking is saved. Use the Razorpay button below to continue.');
+        }
+      }, 100);
+    };
+    script.onerror = () => setPaymentHint('Your booking is saved, but the payment button could not load. Refresh this page to try again.');
+    form.appendChild(script);
+
+    return () => {
+      if (activationInterval) window.clearInterval(activationInterval);
+      script.remove();
+      form.replaceChildren();
+    };
+  }, [paymentReady]);
 
   const validateField = (field, value) => {
     const next = { ...values, [field]: value };
@@ -65,13 +103,12 @@ export default function EventForm({ event }) {
     setSubmitting(true);
     try {
       const result = await createBooking({ ...values, eventId: event.eventId });
-      const checkout = {
+      savePendingHostedCheckout({
         bookingId: result.bookingId,
-        profile: { name: values.name.trim(), email: values.email.trim(), contact: values.contact },
-        event: { ...result.event, location: result.event.location || event.location || event.venue },
-      };
-      saveCheckoutDetails(result.bookingId, checkout);
-      navigate(`/payment/${encodeURIComponent(result.bookingId)}`, { state: { checkout } });
+        eventId: event.eventId,
+        name: values.name.trim(),
+      });
+      setPaymentReady(true);
     } catch (error) {
       setRequestError(error.response?.data?.message || 'We could not save your booking details. Please try again.');
       setSubmitting(false);
@@ -150,10 +187,17 @@ export default function EventForm({ event }) {
 
         {requestError && <p className="rounded-xl border border-critical-red-800 bg-critical-red-950/50 p-3 text-sm text-critical-red-200" role="alert">{requestError}</p>}
         <p className="text-xs leading-5 text-surface-500">By continuing, you agree to our <Link className="text-surface-300 underline underline-offset-4 hover:text-surface-50" to="/terms-and-conditions">Terms</Link> and <Link className="text-surface-300 underline underline-offset-4 hover:text-surface-50" to="/privacy-policy">Privacy Policy</Link>.</p>
-        <Button className="w-full" size="lg" type="submit" disabled={submitting}>
-          {submitting ? <><LoaderCircle className="size-4 animate-spin" /> Saving booking…</> : <>Continue to payment <ArrowRight className="size-4" /></>}
+        <Button className="w-full" size="lg" type="submit" disabled={submitting || paymentReady}>
+          {submitting ? <><LoaderCircle className="size-4 animate-spin" /> Saving booking…</> : paymentReady ? <>Booking saved <ArrowRight className="size-4" /></> : <>Continue to payment <ArrowRight className="size-4" /></>}
         </Button>
       </form>
+      {paymentReady && (
+        <div className="mt-4 space-y-3 rounded-2xl border border-surface-700 bg-surface-950 p-4" aria-live="polite">
+          <p className="text-sm text-surface-300">Your booking details are saved. Continue securely with Razorpay.</p>
+          <form ref={paymentFormRef} aria-label="Razorpay payment" />
+          {paymentHint && <p className="text-xs text-surface-400">{paymentHint}</p>}
+        </div>
+      )}
     </section>
   );
 }

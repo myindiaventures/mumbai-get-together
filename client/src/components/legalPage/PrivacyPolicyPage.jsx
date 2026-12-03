@@ -11,7 +11,7 @@ const sections = [
   {
     heading: 'Browser storage',
     paragraphs: [
-      'While a booking is unpaid, the form draft and checkout details are stored in your browser’s local storage so you can continue if you navigate away or refresh. After payment is successfully verified, MGT removes those draft and checkout entries. The booking confirmation needed to display your ticket may remain in session storage for the current browser session. You can clear browser storage through your browser settings.',
+      'While a booking is awaiting payment, the form draft and pending checkout name are stored in your browser’s local storage so they remain available while you complete Razorpay checkout. When the browser returns to the MGT thank-you page, MGT removes the draft and pending checkout details. If you leave checkout without returning, those details remain in this browser until you return or clear browser storage through your browser settings.',
     ],
   },
   {

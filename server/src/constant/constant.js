@@ -1,13 +1,5 @@
-export const PAYMENT_STATUS = Object.freeze({
-    CREATING: 'creating',
-    PENDING: 'pending',
-    CAPTURED: 'captured',
-    FAILED: 'failed'
-});
-
 export const BOOKING_STATUS = Object.freeze({
-    PENDING_PAYMENT: 'pending_payment',
-    CONFIRMED: 'confirmed'
+    AWAITING_PAYMENT: 'awaiting_payment'
 });
 
 export const OCCUPATION = Object.freeze({
