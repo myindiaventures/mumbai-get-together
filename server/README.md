@@ -2,7 +2,7 @@
 
 ## Configuration
 
-Copy `.env.example` to `.env` and set the MongoDB connection string, host and port. The client creates a booking before opening Razorpay checkout. After Razorpay redirects to the event success route, the client calls the booking confirmation route to mark it paid. The API does not independently verify the Razorpay transaction.
+Copy `.env.example` to `.env` and set the MongoDB connection string, host and port. The client submits attendee details to create a confirmed booking and then opens its ticket page.
 
 Install and start the API from this directory with `npm install` and `npm run dev` (or `npm start`).
 
@@ -22,9 +22,9 @@ Create a booking with `POST /api/v1/booking`:
 }
 ```
 
-`occupation` must be `Working Professional`, `Student`, or `Both`. `region` is free text. `dob` must be a valid `YYYY-MM-DD` date and cannot be in the future. The API generates and returns `data.bookingId`; the client keeps that ID locally while payment is pending. The ticket page fetches the booking by this ID before rendering the QR code.
+`occupation` must be `Working Professional`, `Student`, or `Both`. `region` is free text. `dob` must be a valid `YYYY-MM-DD` date and cannot be in the future. The API generates and returns `data.bookingId` and creates the booking with status `confirmed`. The ticket page fetches the booking by this ID before rendering the QR code.
 
-Bookings created through this endpoint start as `awaiting_payment`. `POST /api/v1/booking/:bookingId/confirm` marks a booking `paid` when the frontend receives the configured success redirect. This is a redirect-based assumption, not a verified Razorpay payment callback.
+`POST /api/v1/booking/:bookingId/confirm` remains available to mark a booking `paid` for legacy payment flows.
 
 ## Booking administration routes
 
@@ -37,4 +37,4 @@ Bookings created through this endpoint start as `awaiting_payment`. `POST /api/v
 
 Events are managed through `GET /api/v1/event` and the existing event endpoints. The booking response includes event title, date, time, venue, location and current price for client display.
 
-When creating an event, include `razorpayPaymentButtonId` with the `pl_...` Payment Button ID copied from the Razorpay dashboard. The event page loads the button configured on that event.
+When creating an event, `razorpayPaymentButtonId` may be included with the `pl_...` Payment Button ID copied from the Razorpay dashboard. The frontend currently ignores this value.

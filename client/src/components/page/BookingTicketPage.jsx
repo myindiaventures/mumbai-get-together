@@ -30,7 +30,7 @@ export default function BookingTicketPage() {
     getBooking(bookingId)
       .then(async (bookingData) => {
         if (!bookingData.bookingId) throw new Error('The booking service did not return a booking ID.');
-        if (bookingData.status !== 'paid') throw new Error('This booking is waiting for payment confirmation. Please return to the payment flow.');
+        if (!['confirmed', 'paid'].includes(bookingData.status)) throw new Error('This booking is not confirmed yet. Please contact support.');
         const eventData = await getEvent(bookingData.eventId);
         return { booking: bookingData, event: eventData };
       })
@@ -70,7 +70,7 @@ export default function BookingTicketPage() {
           </section>}
           {!loading && !error && booking?.bookingId && event && <>
             <div className="mb-5 text-center">
-              <p className="text-xs font-semibold uppercase tracking-[0.22em] text-success-green-400">Payment successful</p>
+              <p className="text-xs font-semibold uppercase tracking-[0.22em] text-success-green-400">Booking confirmed</p>
               <h1 className="mt-3 text-3xl font-semibold tracking-tight text-surface-50 sm:text-4xl">Thank you, {booking.name}!</h1>
               <p className="mt-3 text-sm leading-6 text-surface-400">Your booking is confirmed. Keep this ticket ready when you join the event.</p>
             </div>

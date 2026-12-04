@@ -1,6 +1,7 @@
 export const BOOKING_STATUS = Object.freeze({
     AWAITING_PAYMENT: 'awaiting_payment',
-    PAID: 'paid'
+    PAID: 'paid',
+    CONFIRMED: 'confirmed'
 });
 
 export const OCCUPATION = Object.freeze({

@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ArrowRight, LoaderCircle } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { createBooking } from '../../actions/bookings';
-import { readBookingDraft, saveBookingDraft, savePendingHostedCheckout } from '../../lib/bookingStorage';
+import { clearBookingDetails, readBookingDraft, saveBookingDraft } from '../../lib/bookingStorage';
 import { todayDateInputValue, validateBookingForm } from '../../lib/validation';
 import { Button } from '../ui/button';
 import { DatePicker } from '../ui/date-picker';
@@ -27,55 +27,16 @@ const digitsForIndianMobile = (value) => {
 };
 
 export default function EventForm({ event }) {
+  const navigate = useNavigate();
   const [values, setValues] = useState(() => readBookingDraft(event.eventId) || initialValues);
   const [errors, setErrors] = useState({});
   const [touched, setTouched] = useState({});
   const [submitting, setSubmitting] = useState(false);
   const [requestError, setRequestError] = useState('');
-  const [paymentReady, setPaymentReady] = useState(false);
-  const [paymentHint, setPaymentHint] = useState('');
-  const [paymentScriptLoaded, setPaymentScriptLoaded] = useState(false);
-  const paymentFormRef = useRef(null);
-  const paymentTriggeredRef = useRef(false);
 
   useEffect(() => {
     saveBookingDraft(event.eventId, values);
   }, [event.eventId, values]);
-
-  useEffect(() => {
-    if (!paymentFormRef.current || !event.razorpayPaymentButtonId) return undefined;
-    const form = paymentFormRef.current;
-    const script = document.createElement('script');
-    script.src = 'https://checkout.razorpay.com/v1/payment-button.js';
-    script.dataset.payment_button_id = event.razorpayPaymentButtonId;
-    script.async = true;
-    script.onload = () => setPaymentScriptLoaded(true);
-    script.onerror = () => setPaymentHint('The Razorpay payment button could not load. Please refresh and try again.');
-    form.appendChild(script);
-
-    return () => {
-      script.remove();
-      form.replaceChildren();
-    };
-  }, [event.razorpayPaymentButtonId]);
-
-  useEffect(() => {
-    if (!paymentReady || !paymentScriptLoaded || paymentTriggeredRef.current) return;
-    let attempts = 0;
-    const interval = window.setInterval(() => {
-      const button = paymentFormRef.current?.querySelector('button, input[type="submit"], [role="button"]');
-      if (button) {
-        window.clearInterval(interval);
-        paymentTriggeredRef.current = true;
-        button.click();
-        setPaymentHint('If checkout did not open, use the Razorpay button below.');
-      } else if (++attempts >= 30) {
-        window.clearInterval(interval);
-        setPaymentHint('Your details are saved on this device. Use the Razorpay button below to continue.');
-      }
-    }, 100);
-    return () => window.clearInterval(interval);
-  }, [paymentReady, paymentScriptLoaded]);
 
   const validateField = (field, value) => {
     const next = { ...values, [field]: value };
@@ -100,25 +61,12 @@ export default function EventForm({ event }) {
     setTouched(Object.fromEntries(Object.keys(values).map((key) => [key, true])));
     setRequestError('');
     if (Object.keys(validationErrors).length) return;
-    if (!event.razorpayPaymentButtonId) {
-      setRequestError('Payments are not configured for this event. Please contact support.');
-      return;
-    }
-
     setSubmitting(true);
     try {
       const result = await createBooking({ ...values, eventId: event.eventId });
       if (!result?.bookingId) throw new Error('The booking service did not return a booking ID.');
-
-      savePendingHostedCheckout({
-        bookingId: result.bookingId,
-        eventId: event.eventId,
-        name: values.name.trim(),
-        profile: { ...values, name: values.name.trim(), email: values.email.trim() },
-      });
-      paymentTriggeredRef.current = false;
-      setPaymentReady(true);
-      setPaymentHint(paymentScriptLoaded ? 'Booking ID received. Opening Razorpay checkout…' : 'Booking ID received. Preparing Razorpay checkout…');
+      clearBookingDetails(result.bookingId, event.eventId);
+      navigate(`/booking/${encodeURIComponent(result.bookingId)}`);
     } catch (error) {
       setRequestError(error.response?.data?.message || error.message || 'We could not save your booking details. Please try again.');
     } finally {
@@ -198,15 +146,10 @@ export default function EventForm({ event }) {
 
         <p className="text-xs leading-5 text-surface-500">By continuing, you agree to our <Link className="text-surface-300 underline underline-offset-4 hover:text-surface-50" to="/terms-and-conditions">Terms</Link> and <Link className="text-surface-300 underline underline-offset-4 hover:text-surface-50" to="/privacy-policy">Privacy Policy</Link>.</p>
         {requestError && <p className="rounded-xl border border-critical-red-800 bg-critical-red-950/50 p-3 text-sm text-critical-red-200" role="alert">{requestError}</p>}
-        <Button className="w-full" size="lg" type="submit" disabled={submitting || paymentReady}>
-          {submitting ? <><LoaderCircle className="size-4 animate-spin" /> Saving booking…</> : paymentReady ? <>Booking saved <ArrowRight className="size-4" /></> : <>Continue to payment <ArrowRight className="size-4" /></>}
+        <Button className="w-full" size="lg" type="submit" disabled={submitting}>
+          {submitting ? <><LoaderCircle className="size-4 animate-spin" /> Saving booking…</> : <>Submit booking <ArrowRight className="size-4" /></>}
         </Button>
       </form>
-      <div className={paymentReady ? 'mt-4 space-y-3 rounded-2xl border border-surface-700 bg-surface-950 p-4' : 'absolute left-[-10000px] top-auto h-px w-px overflow-hidden'} aria-live="polite">
-        {paymentReady && <p className="text-sm text-surface-300">Booking ID received. Complete your payment to open your ticket.</p>}
-        <form ref={paymentFormRef} aria-label="Razorpay payment" />
-        {paymentReady && paymentHint && <p className="text-xs text-surface-400">{paymentHint}</p>}
-      </div>
     </section>
   );
 }

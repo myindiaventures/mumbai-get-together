@@ -72,12 +72,12 @@ export const createBooking = async (req, res) => {
             utm_campaign,
             utm_term,
             utm_content,
-            status: BOOKING_STATUS.AWAITING_PAYMENT
+            status: BOOKING_STATUS.CONFIRMED
         });
 
         return res.status(201).json({
             success: true,
-            message: 'Booking created. Continue to Razorpay checkout.',
+            message: 'Booking confirmed.',
             data: {
                 bookingId: booking.bookingId,
                 status: booking.status,
