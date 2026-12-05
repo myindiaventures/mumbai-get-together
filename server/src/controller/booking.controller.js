@@ -214,3 +214,60 @@ export const deleteAllBookings = async (req, res) => {
     }
 };
 
+export const getFilteredBookings = async (req, res) => {
+    try {
+        const result = await Booking.aggregate([
+            {
+                $match: {
+                status: {
+                    $in: ["paid", "confirmed"]
+                }
+                }
+            },
+            {
+                $project: {
+                    _id: 0,
+                    bookingId: 1,
+                    name: 1,
+                    contact: 1,
+                    email: 1,
+                }
+            },
+            {
+                $group: {
+                _id: "$email",
+                docs: {
+                    $push: "$$ROOT"
+                },
+                count: {
+                    $sum: 1
+                }
+                }
+            },
+            {
+                $match: {
+                count: 1
+                }
+            },
+            {
+                $replaceRoot: {
+                newRoot: {
+                    $arrayElemAt: ["$docs", 0]
+                }
+                }
+            }
+        ]);
+
+        res.status(200).json({
+            success: true,
+            documents: result.length,
+            data: result
+        })
+
+    } catch (error) {
+        res.status(error.code || 500).json({
+            success: false,
+            message: `Error fetching final bookings`
+        })
+    }
+}
