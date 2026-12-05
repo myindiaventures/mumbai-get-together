@@ -8,6 +8,7 @@ import { connectDB } from "./config/mongodb.config.js";
 import defaultRouter from "./router/default.router.js";
 import eventRouter from './router/event.router.js';
 import bookingRouter from './router/booking.router.js';
+import emailRouter from './router/email.router.js';
 
 const app = express();
 
@@ -27,6 +28,7 @@ app.use(async (req, res, next) => {
 app.use('/api/v1', defaultRouter);
 app.use('/api/v1', eventRouter);
 app.use('/api/v1', bookingRouter);
+app.use('/api/v1', emailRouter);
 
 app.use((error, req, res, next) => {
     console.error('Request failed:', error?.message || error);
