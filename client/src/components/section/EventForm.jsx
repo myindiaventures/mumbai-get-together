@@ -64,7 +64,12 @@ export default function EventForm({ event }) {
       clearBookingDetails(result.bookingId, event.eventId);
       navigate(`/booking/${encodeURIComponent(result.bookingId)}`);
     } catch (error) {
-      setRequestError(error.response?.data?.message || error.message || 'We could not save your booking details. Please try again.');
+      const fieldErrors = error.response?.data?.fields;
+      if (fieldErrors && Object.keys(fieldErrors).length) {
+        setErrors((current) => ({ ...current, ...fieldErrors }));
+      } else {
+        setRequestError(error.response?.data?.message || error.message || 'We could not save your booking details. Please try again.');
+      }
     } finally {
       setSubmitting(false);
     }

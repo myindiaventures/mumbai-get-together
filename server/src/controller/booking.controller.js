@@ -51,6 +51,27 @@ export const createBooking = async (req, res) => {
             return res.status(404).json({ success: false, message: 'Event not found.' });
         }
 
+        const normalizedEmail = String(email || '').trim().toLowerCase();
+        const normalizedContact = String(contact || '').trim();
+        const existingBookings = await Booking.find({
+            eventId: event.eventId,
+            $or: [{ email: normalizedEmail }, { contact: normalizedContact }]
+        }).select('email contact').lean();
+        const duplicateFields = {};
+        if (existingBookings.some((booking) => booking.email === normalizedEmail)) {
+            duplicateFields.email = 'You are already registered with this email for this event.';
+        }
+        if (existingBookings.some((booking) => booking.contact === normalizedContact)) {
+            duplicateFields.contact = 'You are already registered with this phone number for this event.';
+        }
+        if (Object.keys(duplicateFields).length) {
+            return res.status(409).json({
+                success: false,
+                message: 'You are already registered for this event.',
+                fields: duplicateFields
+            });
+        }
+
         const parsedDob = dob ? parseDateOnly(dob) : undefined;
         if (dob && !parsedDob) {
             return res.status(400).json({ success: false, message: 'Date of birth must be a valid date in YYYY-MM-DD format and cannot be in the future.' });
@@ -61,8 +82,8 @@ export const createBooking = async (req, res) => {
             eventTitle: event.title,
             eventDate: event.date,
             name,
-            email,
-            contact,
+            email: normalizedEmail,
+            contact: normalizedContact,
             dob: parsedDob,
             region,
             occupation,
