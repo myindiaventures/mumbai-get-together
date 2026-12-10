@@ -51,9 +51,8 @@ const eventSchema = new mongoose.Schema(
         },
         razorpayPaymentButtonId: {
             type: String,
-            required: [true, "Razorpay Payment Button ID is required."],
+            required: [false, "Razorpay Payment Button ID is required."],
             trim: true,
-            match: [/^pl_[A-Za-z0-9]+$/, "Enter a valid Razorpay Payment Button ID."]
         }
     },
     {

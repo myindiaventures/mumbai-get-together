@@ -77,8 +77,8 @@ export default function BookingTicketPage() {
 
             <div className="mb-3 flex items-center justify-between gap-4">
               <h2 className="text-lg font-semibold text-surface-50">Your event ticket</h2>
-              <button type="button" onClick={downloadTicket} className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full border border-surface-700 bg-surface-900 px-4 text-sm font-medium text-surface-100 transition hover:border-success-green-400/60 hover:text-success-green-300">
-                <Download className="size-4" aria-hidden="true" /> Download PNG
+              <button type="button" onClick={downloadTicket} aria-label="Download ticket as PNG" title="Download ticket as PNG" className="inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-surface-700 bg-surface-900 text-surface-100 transition hover:border-success-green-400/60 hover:text-success-green-300">
+                <Download className="size-4" aria-hidden="true" />
               </button>
             </div>
             {downloadError && <p className="mb-3 text-sm text-critical-red-300" role="alert">{downloadError}</p>}

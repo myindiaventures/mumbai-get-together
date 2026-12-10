@@ -67,7 +67,6 @@ const bookingSchema = new mongoose.Schema({
     },
     dob: {
         type: Date,
-        required: [true, 'Date of birth is required.'],
         validate: {
             validator: isNotFutureDateOfBirth,
             message: 'Date of birth cannot be in the future.'
@@ -75,14 +74,12 @@ const bookingSchema = new mongoose.Schema({
     },
     region: {
         type: String,
-        required: [true, 'Region is required.'],
         trim: true,
         minlength: [2, 'Region must contain at least 2 characters.'],
         maxlength: [100, 'Region cannot exceed 100 characters.']
     },
     occupation: {
         type: String,
-        required: [true, 'Please select your current occupation.'],
         enum: {
             values: Object.values(OCCUPATION),
             message: 'Occupation must be Working Professional, Student, or Both.'

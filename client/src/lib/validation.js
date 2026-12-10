@@ -35,12 +35,6 @@ export function validateBookingForm(values) {
   if (nameError) errors.name = nameError;
   if (emailError) errors.email = emailError;
   if (mobileError) errors.contact = mobileError;
-  if (!values.dob || Number.isNaN(Date.parse(`${values.dob}T00:00:00`)) || values.dob > todayDateInputValue()) {
-    errors.dob = 'Choose a valid date of birth that is not in the future.';
-  }
-  if (values.region.trim().length < 2) errors.region = 'Enter your city or region.';
-  if (!['Working Professional', 'Student', 'Both'].includes(values.occupation)) errors.occupation = 'Choose one option.';
-
   return errors;
 }
 

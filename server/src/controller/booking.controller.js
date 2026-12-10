@@ -46,14 +46,14 @@ export const createBooking = async (req, res) => {
             return res.status(400).json({ success: false, message: 'Event is required.' });
         }
 
-        const parsedDob = parseDateOnly(dob);
-        if (!parsedDob) {
-            return res.status(400).json({ success: false, message: 'Date of birth must be a valid date in YYYY-MM-DD format and cannot be in the future.' });
-        }
-
         const event = await Event.findOne({ eventId: eventId.trim() }).lean();
         if (!event) {
             return res.status(404).json({ success: false, message: 'Event not found.' });
+        }
+
+        const parsedDob = dob ? parseDateOnly(dob) : undefined;
+        if (dob && !parsedDob) {
+            return res.status(400).json({ success: false, message: 'Date of birth must be a valid date in YYYY-MM-DD format and cannot be in the future.' });
         }
 
         const booking = await Booking.create({
@@ -222,15 +222,6 @@ export const getFilteredBookings = async (req, res) => {
                 status: {
                     $in: ["paid", "confirmed"]
                 }
-                }
-            },
-            {
-                $project: {
-                    _id: 0,
-                    bookingId: 1,
-                    name: 1,
-                    contact: 1,
-                    email: 1,
                 }
             },
             {

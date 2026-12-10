@@ -7,6 +7,35 @@ import { cn } from '../../lib/utils';
 const dateFormatter = new Intl.DateTimeFormat('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 const currencyFormatter = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 });
 
+export function isEventExpired(event, now = Date.now()) {
+  const dateText = typeof event.date === 'string' ? event.date.slice(0, 10) : '';
+  const dateParts = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateText);
+  const timeParts = /^(\d{1,2}):(\d{2})(?:\s*(AM|PM))?$/i.exec(String(event.time || '').trim());
+  if (!dateParts || !timeParts) return true;
+
+  const [, yearText, monthText, dayText] = dateParts;
+  const [, hourText, minuteText, meridiem] = timeParts;
+  const year = Number(yearText);
+  const month = Number(monthText);
+  const day = Number(dayText);
+  const hour = Number(hourText);
+  const minute = Number(minuteText);
+  const calendarDate = new Date(Date.UTC(year, month - 1, day));
+  if (calendarDate.getUTCFullYear() !== year || calendarDate.getUTCMonth() !== month - 1 || calendarDate.getUTCDate() !== day || minute > 59) return true;
+
+  let hour24 = hour;
+  if (meridiem) {
+    if (hour < 1 || hour > 12) return true;
+    hour24 = hour % 12 + (meridiem.toUpperCase() === 'PM' ? 12 : 0);
+  } else if (hour > 23) {
+    return true;
+  }
+
+  // Event date/time values are Mumbai local time (UTC+05:30).
+  const eventTimestamp = Date.UTC(year, month - 1, day, hour24, minute) - (5 * 60 + 30) * 60 * 1000;
+  return eventTimestamp <= now;
+}
+
 export function formatEventDate(value) {
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? 'Date to be announced' : dateFormatter.format(date);

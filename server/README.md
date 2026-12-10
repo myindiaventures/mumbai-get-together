@@ -22,7 +22,7 @@ Create a booking with `POST /api/v1/booking`:
 }
 ```
 
-`occupation` must be `Working Professional`, `Student`, or `Both`. `region` is free text. `dob` must be a valid `YYYY-MM-DD` date and cannot be in the future. The API generates and returns `data.bookingId` and creates the booking with status `confirmed`. The ticket page fetches the booking by this ID before rendering the QR code.
+`name`, `email`, and `contact` are required. `occupation`, `region`, and `dob` are optional; when provided, occupation must be `Working Professional`, `Student`, or `Both`, region is free text, and dob must be a valid `YYYY-MM-DD` date that is not in the future. The API generates and returns `data.bookingId` and creates the booking with status `confirmed`. The ticket page fetches the booking by this ID before rendering the QR code.
 
 `POST /api/v1/booking/:bookingId/confirm` remains available to mark a booking `paid` for legacy payment flows.
 

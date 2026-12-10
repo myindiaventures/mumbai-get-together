@@ -3,9 +3,8 @@ import { ArrowRight, LoaderCircle } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { createBooking } from '../../actions/bookings';
 import { clearBookingDetails, readBookingDraft, saveBookingDraft } from '../../lib/bookingStorage';
-import { todayDateInputValue, validateBookingForm } from '../../lib/validation';
+import { validateBookingForm } from '../../lib/validation';
 import { Button } from '../ui/button';
-import { DatePicker } from '../ui/date-picker';
 import { Field } from '../ui/field';
 import { Input } from '../ui/input';
 import { Select } from '../ui/select';
@@ -14,9 +13,6 @@ const initialValues = {
   name: '',
   email: '',
   contact: '',
-  dob: '',
-  region: '',
-  occupation: '',
 };
 
 const digitsForIndianMobile = (value) => {
@@ -63,7 +59,7 @@ export default function EventForm({ event }) {
     if (Object.keys(validationErrors).length) return;
     setSubmitting(true);
     try {
-      const result = await createBooking({ ...values, eventId: event.eventId });
+      const result = await createBooking({ name: values.name, email: values.email, contact: values.contact, eventId: event.eventId });
       if (!result?.bookingId) throw new Error('The booking service did not return a booking ID.');
       clearBookingDetails(result.bookingId, event.eventId);
       navigate(`/booking/${encodeURIComponent(result.bookingId)}`);
@@ -79,7 +75,7 @@ export default function EventForm({ event }) {
       <div className="mb-7">
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-success-green-400">Your details</p>
         <h2 className="mt-2 text-2xl font-semibold text-surface-50">Save your place</h2>
-        <p className="mt-2 text-sm leading-6 text-surface-400">Add the details for your event booking. Your phone number should be a 10 digit Indian mobile number.</p>
+        <p className="mt-2 text-sm leading-6 text-surface-400">Enter your name, email, and 10 digit Indian mobile number to book your place.</p>
       </div>
 
       <form className="space-y-5" onSubmit={handleSubmit} noValidate>
@@ -104,44 +100,6 @@ export default function EventForm({ event }) {
             />
             <Input id="contact" name="contact" type="tel" inputMode="numeric" autoComplete="tel-national" required maxLength={10} minLength={10} pattern="[6-9][0-9]{9}" value={values.contact} aria-invalid={Boolean(errors.contact)} placeholder="10 digit number" onChange={(eventInput) => updateField('contact', digitsForIndianMobile(eventInput.target.value))} onBlur={() => handleBlur('contact')} />
           </div>
-        </Field>
-
-        <Field id="dob" label="Date of birth" required error={errors.dob}>
-          <DatePicker
-            id="dob"
-            name="dob"
-            required
-            value={values.dob}
-            maxValue={todayDateInputValue()}
-            ariaInvalid={Boolean(errors.dob)}
-            onValueChange={(value) => {
-              updateField('dob', value);
-              setTouched((current) => ({ ...current, dob: true }));
-              setErrors((current) => ({ ...current, dob: validateField('dob', value) }));
-            }}
-          />
-        </Field>
-
-        <Field id="region" label="Your region or neighbourhood" required error={errors.region}>
-          <Input id="region" name="region" type="text" autoComplete="address-level2" required minLength={2} maxLength={100} value={values.region} aria-invalid={Boolean(errors.region)} placeholder="e.g. Bandra West" onChange={(eventInput) => updateField('region', eventInput.target.value)} onBlur={() => handleBlur('region')} />
-        </Field>
-
-        <Field id="occupation" label="Which best describes you?" required error={errors.occupation}>
-          <Select
-            id="occupation"
-            name="occupation"
-            required
-            value={values.occupation}
-            ariaInvalid={Boolean(errors.occupation)}
-            placeholder="Select one"
-            options={[
-              { value: 'Working Professional', label: 'Working Professional' },
-              { value: 'Student', label: 'Student' },
-              { value: 'Both', label: 'Both' },
-            ]}
-            onValueChange={(value) => updateField('occupation', value)}
-            onBlur={() => handleBlur('occupation')}
-          />
         </Field>
 
         <p className="text-xs leading-5 text-surface-500">By continuing, you agree to our <Link className="text-surface-300 underline underline-offset-4 hover:text-surface-50" to="/terms-and-conditions">Terms</Link> and <Link className="text-surface-300 underline underline-offset-4 hover:text-surface-50" to="/privacy-policy">Privacy Policy</Link>.</p>
