@@ -52,7 +52,8 @@ export default function EventPage() {
               {event.time && <span className="inline-flex items-center gap-2"><Clock3 className="size-4 text-success-green-400" />{event.time}</span>}
               <span className="inline-flex items-center gap-2"><MapPin className="size-4 text-success-green-400" />{event.venue}</span>
             </div>
-            <p className="mt-8 text-2xl font-semibold text-success-green-300">{formatPrice(event.discountedPrice ?? event.sellingPrice)} <span className="text-sm font-normal text-surface-500">per person</span></p>
+            <p className="mt-8 text-2xl font-semibold text-success-green-300">{formatPrice((event.discountedPrice ?? event.sellingPrice) + (event.isPaid ? event.processingFee || 0 : 0))} <span className="text-sm font-normal text-surface-500">per person</span></p>
+            {event.isPaid && event.processingFee > 0 && <p className="mt-1 text-sm text-surface-400">{formatPrice(event.discountedPrice)} entry + {formatPrice(event.processingFee)} processing fee</p>}
           </section>
           <div className="mx-auto mt-8 max-w-3xl pb-10">
             <EventForm key={event.eventId} event={event} />

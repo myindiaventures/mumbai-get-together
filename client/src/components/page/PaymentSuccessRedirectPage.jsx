@@ -3,6 +3,7 @@ import { AlertCircle, LoaderCircle } from 'lucide-react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { confirmBookingPayment } from '../../actions/bookings';
 import { clearBookingDetails, readPendingHostedCheckout } from '../../lib/bookingStorage';
+import { useBookingPaymentStatus } from '../../lib/useBookingPaymentStatus';
 import Footer from '../section/Footer';
 import Header from '../section/Header';
 import { Button } from '../ui/button';
@@ -17,12 +18,13 @@ export default function PaymentSuccessRedirectPage() {
   const successFlag = returnedStatus !== 'false';
   const [pendingCheckout] = useState(() => readPendingHostedCheckout());
   const hasMatchingBooking = Boolean(pendingCheckout?.bookingId && pendingCheckout.eventId === eventId);
+  useBookingPaymentStatus(hasMatchingBooking ? pendingCheckout.bookingId : undefined, eventId);
   const [paymentId, setPaymentId] = useState(() => params.get('razorpay_payment_id') || params.get('payment_id') || '');
   const [state, setState] = useState(() => successFlag && hasMatchingBooking && paymentId ? 'loading' : 'error');
   const [error, setError] = useState(() => {
     if (!successFlag) return 'The payment provider reported that this payment did not succeed.';
     if (!hasMatchingBooking) return 'We could not find the booking ID for this event in this browser. Please contact support.';
-    return '';
+    return 'Waiting for payment confirmation. Your ticket will open automatically, or you can enter the payment ID below.';
   });
 
   useEffect(() => {

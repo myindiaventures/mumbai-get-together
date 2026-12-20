@@ -59,7 +59,8 @@ export function clearBookingDetails(bookingId, eventId) {
     if (bookingId) {
       window.localStorage.removeItem(`mgt-checkout-${bookingId}`);
     }
-    window.localStorage.removeItem(checkoutKey);
+    const pending = readPendingHostedCheckout();
+    if (pending?.bookingId === bookingId) window.localStorage.removeItem(checkoutKey);
   } catch {
     // The flow should not depend on browser storage being available.
   }

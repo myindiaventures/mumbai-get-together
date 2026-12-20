@@ -50,6 +50,7 @@ const eventSchema = new mongoose.Schema(
             min: [0, "Event discount price cannot be negative."],
             validate: { validator(value) { return !this.isPaid || value > 0; }, message: 'Paid events must have a positive price.' }
         },
+        processingFee: { type: Number, default: 0, min: 0 },
         razorpayPaymentButtonId: {
             type: String,
             required: function () { return this.isPaid; },
@@ -68,7 +69,8 @@ const eventSchema = new mongoose.Schema(
         rules: { type: [String], default: [] }
     },
     {
-        timestamps: true
+        timestamps: true,
+        optimisticConcurrency: true
     }
 )
 

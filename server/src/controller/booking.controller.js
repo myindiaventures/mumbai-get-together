@@ -1,6 +1,72 @@
 import Booking from '../model/booking.model.js';
 import Event from '../model/event.model.js';
 import { BOOKING_STATUS } from '../constant/constant.js';
+import { createHmac, timingSafeEqual } from 'node:crypto';
+
+const paymentContact = (payment) => String(payment.contact || '').replace(/\D/g, '').replace(/^91(?=\d{10}$)/, '');
+const paymentEmail = (payment) => String(payment.email || '').trim().toLowerCase();
+
+const isCapturedPayment = (payment) => Boolean(
+    payment && /^pay_[A-Za-z0-9]+$/.test(payment.id) && payment.status === 'captured' &&
+    payment.currency === 'INR' && Number.isInteger(payment.amount) && payment.amount > 0 &&
+    payment.amount_refunded === 0 && Number.isInteger(payment.created_at)
+);
+
+const matchesBooking = (payment, booking) => isCapturedPayment(payment) &&
+    payment.amount === booking.paymentAmount && paymentEmail(payment) === booking.email &&
+    paymentContact(payment) === booking.contact &&
+    payment.created_at >= Math.floor(new Date(booking.createdAt).getTime() / 1000);
+
+// Both the redirect and webhook use the same atomic update and unique payment reference.
+const recordCapturedPayment = (bookingId, paymentId) => Booking.findOneAndUpdate(
+    { bookingId, status: BOOKING_STATUS.AWAITING_PAYMENT },
+    { $set: { status: BOOKING_STATUS.PAID, razorpayPaymentId: paymentId } },
+    { new: true, runValidators: true }
+).lean();
+
+export const handleRazorpayWebhook = async (req, res) => {
+    const secret = process.env.RAZORPAY_WEBHOOK_SECRET;
+    if (!secret) return res.status(503).json({ success: false, message: 'Webhook is not configured.' });
+
+    const signature = req.get('X-Razorpay-Signature');
+    if (!Buffer.isBuffer(req.body) || typeof signature !== 'string' || !/^[a-f0-9]{64}$/i.test(signature)) {
+        return res.status(400).json({ success: false, message: 'Invalid webhook signature.' });
+    }
+    const expected = createHmac('sha256', secret).update(req.body).digest();
+    if (!timingSafeEqual(expected, Buffer.from(signature, 'hex'))) {
+        return res.status(401).json({ success: false, message: 'Invalid webhook signature.' });
+    }
+
+    try {
+        const notification = JSON.parse(req.body.toString('utf8'));
+        if (notification.event !== 'payment.captured') return res.sendStatus(200);
+
+        const payment = notification.payload?.payment?.entity;
+        if (!isCapturedPayment(payment) || !paymentEmail(payment) || !paymentContact(payment)) return res.sendStatus(200);
+        if (await Booking.exists({ razorpayPaymentId: payment.id })) return res.sendStatus(200);
+
+        // A shared Payment Button does not include a booking-specific order ID.
+        // Only automatically reconcile an unambiguous pending booking.
+        const candidates = await Booking.find({
+            paymentRequired: true,
+            status: BOOKING_STATUS.AWAITING_PAYMENT,
+            paymentAmount: payment.amount,
+            email: paymentEmail(payment),
+            contact: paymentContact(payment),
+            createdAt: { $lt: new Date((payment.created_at + 1) * 1000) }
+        }).limit(2).lean();
+
+        if (candidates.length === 1 && matchesBooking(payment, candidates[0])) {
+            await recordCapturedPayment(candidates[0].bookingId, payment.id);
+        }
+        return res.sendStatus(200);
+    } catch (error) {
+        if (error.code === 11000) return res.sendStatus(200);
+        if (error instanceof SyntaxError) return res.status(400).json({ success: false, message: 'Invalid webhook payload.' });
+        console.error('Razorpay webhook processing failed:', error?.message);
+        return res.status(500).json({ success: false, message: 'Could not process payment notification.' });
+    }
+};
 
 const parseDateOnly = (value) => {
     if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
@@ -99,6 +165,7 @@ export const createBooking = async (req, res) => {
             });
         }
 
+        const amountInRupees = event.discountedPrice + (event.isPaid ? event.processingFee || 0 : 0);
         const booking = await Booking.create({
             eventId: event.eventId,
             eventTitle: event.title,
@@ -118,7 +185,7 @@ export const createBooking = async (req, res) => {
             utm_term,
             utm_content,
             paymentRequired: Boolean(event.isPaid),
-            paymentAmount: event.isPaid ? Math.round(event.discountedPrice * 100) : undefined,
+            paymentAmount: event.isPaid ? Math.round(amountInRupees * 100) : undefined,
             status: event.isPaid ? BOOKING_STATUS.AWAITING_PAYMENT : BOOKING_STATUS.CONFIRMED
         });
 
@@ -135,7 +202,7 @@ export const createBooking = async (req, res) => {
                     time: event.time,
                     venue: event.venue,
                     location: event.location || event.venue,
-                    amountInRupees: event.discountedPrice,
+                    amountInRupees,
                     razorpayPaymentButtonId: event.razorpayPaymentButtonId,
                     currency: 'INR'
                 }
@@ -172,12 +239,11 @@ export const confirmBookingPayment = async (req, res) => {
             });
             if (!response.ok) return res.status(502).json({ success: false, message: 'Could not retrieve the Razorpay payment. Check your payment ID and try again.' });
             const payment = await response.json();
-            const contact = String(payment.contact || '').replace(/\D/g, '').replace(/^91(?=\d{10}$)/, '');
-            if (payment.status !== 'captured' || payment.amount !== existing.paymentAmount || payment.currency !== 'INR' || payment.amount_refunded !== 0 || String(payment.email || '').toLowerCase() !== existing.email || contact !== existing.contact || payment.created_at < Math.floor(new Date(existing.createdAt).getTime() / 1000)) {
+            if (payment.id !== paymentId || !matchesBooking(payment, existing)) {
                 return res.status(400).json({ success: false, message: 'The payment must be captured for the booking amount using your registered email and mobile number.' });
             }
         }
-        const booking = await Booking.findOneAndUpdate(
+        const booking = paymentId ? await recordCapturedPayment(bookingId, paymentId) : await Booking.findOneAndUpdate(
             { bookingId, status: existing.status },
             { $set: { status: BOOKING_STATUS.PAID, ...(paymentId ? { razorpayPaymentId: paymentId } : {}) } },
             { new: true, runValidators: true }

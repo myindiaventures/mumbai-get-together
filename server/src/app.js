@@ -13,6 +13,7 @@ import emailRouter from './router/email.router.js';
 const app = express();
 
 app.use(cors());
+app.use('/api/v1/webhooks/razorpay', express.raw({ type: 'application/json', limit: '100kb' }));
 app.use(express.json({ limit: '20kb' }));
 
 app.use(async (req, res, next) => {

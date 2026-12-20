@@ -2,7 +2,7 @@
 
 ## Configuration
 
-Copy `.env.example` to `.env` and set the MongoDB connection string, host and port. The client submits attendee details to create a confirmed booking and then opens its ticket page.
+Copy `.env.example` to `.env` and set the MongoDB connection string, host and port. Free events create confirmed bookings immediately. Paid events create bookings awaiting payment.
 
 Install and start the API from this directory with `npm install` and `npm run dev` (or `npm start`).
 
@@ -24,7 +24,15 @@ Create a booking with `POST /api/v1/booking`:
 
 `name`, `email`, and `contact` are required. `occupation`, `region`, and `dob` are optional; when provided, occupation must be `Working Professional`, `Student`, or `Both`, region is free text, and dob must be a valid `YYYY-MM-DD` date that is not in the future. The API generates and returns `data.bookingId` and creates the booking with status `confirmed`. The ticket page fetches the booking by this ID before rendering the QR code.
 
-`POST /api/v1/booking/:bookingId/confirm` remains available to mark a booking `paid` for legacy payment flows.
+For paid events, `POST /api/v1/booking/:bookingId/confirm` accepts a `razorpayPaymentId` and verifies the captured transaction with Razorpay before marking the booking paid. Configure `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` for this fallback.
+
+## Automatic Razorpay payment confirmation
+
+In the Razorpay Dashboard, configure the webhook URL `https://<backend-host>/api/v1/webhooks/razorpay` and subscribe to `payment.captured`. Set the webhook secret to match `RAZORPAY_WEBHOOK_SECRET` in the backend environment. Use the dashboard mode corresponding to the payment button. The frontend checks pending booking status and opens the QR ticket automatically after a matching, captured payment is recorded.
+
+The shared Payment Button does not provide a booking-specific order reference, so automatic confirmation requires a single pending booking with matching email, mobile number, total payment amount and payment time. Customers can use their payment receipt ID for manual verification if automatic matching is unavailable.
+
+Set the button's post-payment redirect URL to `https://<frontend-host>/event/<eventId>/q` for the additional verification path.
 
 ## Booking administration routes
 
@@ -37,4 +45,6 @@ Create a booking with `POST /api/v1/booking`:
 
 Events are managed through `GET /api/v1/event` and the existing event endpoints. The booking response includes event title, date, time, venue, location and current price for client display.
 
-When creating an event, `razorpayPaymentButtonId` may be included with the `pl_...` Payment Button ID copied from the Razorpay dashboard. The frontend currently ignores this value.
+For an event with `isPaid: true`, provide `razorpayPaymentButtonId` from the Razorpay dashboard. The optional `processingFee` is in rupees and is added to the discounted price when displaying and validating the payable amount. For example, a discounted price of 599 and a processing fee of 15 produce a total of 614 rupees (61400 paise in the payment record).
+
+Update an event with `PATCH /api/v1/event/:eventId`. Include only the event fields you want to change. For a known payment price correction, include `updatePendingPaymentAmounts: true` to update existing paid-event bookings awaiting payment in the same transaction. Confirmed and paid bookings retain their original payment amounts.

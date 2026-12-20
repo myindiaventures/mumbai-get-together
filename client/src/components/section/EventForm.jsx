@@ -4,11 +4,13 @@ import { Link, useNavigate } from 'react-router-dom';
 import { createBooking } from '../../actions/bookings';
 import { clearBookingDetails, readBookingDraft, saveBookingDraft, savePendingHostedCheckout, readPendingHostedCheckout } from '../../lib/bookingStorage';
 import { todayDateInputValue, validateBookingForm } from '../../lib/validation';
+import { useBookingPaymentStatus } from '../../lib/useBookingPaymentStatus';
 import { Button } from '../ui/button';
 import { DatePicker } from '../ui/date-picker';
 import { Field } from '../ui/field';
 import { Input } from '../ui/input';
 import { Select } from '../ui/select';
+import { formatPrice } from './EventCard';
 
 const initialValues = {
   name: '',
@@ -71,7 +73,7 @@ export default function EventForm({ event }) {
       const result = await createBooking({ name: values.name, email: values.email, contact: values.contact, eventId: event.eventId, ...(asksDob ? { dob: values.dob } : {}), ...(rules.requireGender ? { gender: values.gender } : {}) });
       if (!result?.bookingId) throw new Error('The booking service did not return a booking ID.');
       if (result.status === 'awaiting_payment') {
-        const pending = { bookingId: result.bookingId, eventId: event.eventId, name: values.name };
+        const pending = { bookingId: result.bookingId, eventId: event.eventId, name: values.name, amountInRupees: result.event?.amountInRupees };
         savePendingHostedCheckout(pending);
         setCheckout(pending);
         return;
@@ -148,6 +150,7 @@ function HostedPayment({ event, checkout }) {
   const [paymentContainer, setPaymentContainer] = useState(null);
   const [loadError, setLoadError] = useState(false);
   const paymentButtonId = event.razorpayPaymentButtonId;
+  const verifiedAmount = useBookingPaymentStatus(checkout.bookingId, checkout.eventId);
 
   useEffect(() => {
     if (!paymentContainer || !paymentButtonId) return;
@@ -170,9 +173,10 @@ function HostedPayment({ event, checkout }) {
 
   return <section className="rounded-3xl border border-surface-800 bg-surface-900 p-6">
     <h2 className="text-2xl font-semibold">Complete your payment</h2>
-    <p className="my-4 text-sm text-surface-300">Pay ₹{event.discountedPrice} using the same email address and mobile number you registered with.</p>
+    <p className="my-4 text-sm text-surface-300">Pay {formatPrice(verifiedAmount ?? checkout.amountInRupees ?? (event.discountedPrice + (event.processingFee || 0)))} using the same email address and mobile number you registered with.</p>
     {paymentButtonId ? <div ref={setPaymentContainer} onClickCapture={() => savePendingHostedCheckout(checkout)} /> : <p role="alert">Payment is currently unavailable. Please contact support.</p>}
     {loadError && <p className="mt-3 text-sm text-critical-red-300" role="alert">The Razorpay payment button could not load. Please refresh and try again.</p>}
+    <p className="mt-4 text-sm text-surface-400">Your ticket will open automatically once your payment is confirmed.</p>
     <Link className="mt-4 inline-block text-sm text-success-green-400 underline" to={`/event/${encodeURIComponent(checkout.eventId)}/q`}>Already paid? Verify payment</Link>
   </section>;
 }
