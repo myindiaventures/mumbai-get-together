@@ -4,13 +4,14 @@ import { buttonVariants } from '../ui/button';
 import { Card, CardContent } from '../ui/card';
 import { cn } from '../../lib/utils';
 
-const dateFormatter = new Intl.DateTimeFormat('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+const dateFormatter = new Intl.DateTimeFormat('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' });
 const currencyFormatter = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 });
 
 export function isEventExpired(event, now = Date.now()) {
   const dateText = typeof event.date === 'string' ? event.date.slice(0, 10) : '';
   const dateParts = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateText);
-  const timeParts = /^(\d{1,2}):(\d{2})(?:\s*(AM|PM))?$/i.exec(String(event.time || '').trim());
+  const startTime = String(event.time || '').trim().split(/\s*[-–—]\s*/)[0];
+  const timeParts = /^(\d{1,2}):(\d{2})(?:\s*(AM|PM))?$/i.exec(startTime);
   if (!dateParts || !timeParts) return true;
 
   const [, yearText, monthText, dayText] = dateParts;

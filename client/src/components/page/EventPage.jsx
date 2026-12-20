@@ -55,7 +55,7 @@ export default function EventPage() {
             <p className="mt-8 text-2xl font-semibold text-success-green-300">{formatPrice(event.discountedPrice ?? event.sellingPrice)} <span className="text-sm font-normal text-surface-500">per person</span></p>
           </section>
           <div className="mx-auto mt-8 max-w-3xl pb-10">
-            <EventForm event={event} />
+            <EventForm key={event.eventId} event={event} />
           </div>
         </>}
       </main>

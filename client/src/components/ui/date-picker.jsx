@@ -1,18 +1,21 @@
 import { useState } from 'react';
 import { CalendarDays, ChevronDown } from 'lucide-react';
+import { TZDate } from '@daypicker/react';
 import { buttonVariants } from './button';
 import { Calendar } from './calendar';
 import { Popover, PopoverContent, PopoverTrigger } from './popover';
 import { cn } from '../../lib/utils';
 
+const timeZone = 'Asia/Kolkata';
+
 const fromDateInput = (value) => {
   if (!value) return undefined;
   const [year, month, day] = value.split('-').map(Number);
-  return new Date(year, month - 1, day);
+  return new TZDate(year, month - 1, day, timeZone);
 };
 
-const toDateInput = (date) => [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
-const displayDate = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
+const toDateInput = (date) => new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(date);
+const displayDate = new Intl.DateTimeFormat('en-IN', { timeZone, day: 'numeric', month: 'long', year: 'numeric' });
 
 export function DatePicker({ id, name, value, onValueChange, maxValue, ariaInvalid }) {
   const [open, setOpen] = useState(false);
@@ -41,8 +44,9 @@ export function DatePicker({ id, name, value, onValueChange, maxValue, ariaInval
         <Calendar
           mode="single"
           captionLayout="dropdown"
-          startMonth={new Date(1900, 0, 1)}
+          startMonth={new TZDate(1900, 0, 1, timeZone)}
           endMonth={maxDate}
+          defaultMonth={selected || maxDate}
           reverseYears
           selected={selected}
           onSelect={(date) => {
@@ -51,7 +55,7 @@ export function DatePicker({ id, name, value, onValueChange, maxValue, ariaInval
             setOpen(false);
           }}
           disabled={maxDate ? { after: maxDate } : undefined}
-          timeZone="Asia/Kolkata"
+          timeZone={timeZone}
           autoFocus
         />
       </PopoverContent>

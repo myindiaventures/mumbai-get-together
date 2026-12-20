@@ -47,13 +47,25 @@ const eventSchema = new mongoose.Schema(
             type: Number,
             default: 19,
             required: [true, "Event discounted price is required."],
-            min: [0, "Event discount price cannot be negative."]
+            min: [0, "Event discount price cannot be negative."],
+            validate: { validator(value) { return !this.isPaid || value > 0; }, message: 'Paid events must have a positive price.' }
         },
         razorpayPaymentButtonId: {
             type: String,
-            required: [false, "Razorpay Payment Button ID is required."],
+            required: function () { return this.isPaid; },
             trim: true,
-        }
+            validate: { validator(value) { return !this.isPaid || /^pl_[A-Za-z0-9]+$/.test(value); }, message: 'Enter a valid Razorpay Payment Button ID.' }
+        },
+        isPaid: { type: Boolean, default: false },
+        registrationRules: {
+            minAge: { type: Number, min: 0, validate: Number.isInteger },
+            maxAge: { type: Number, min: 0, validate: {
+                validator(value) { return Number.isInteger(value) && (this.registrationRules.minAge == null || value >= this.registrationRules.minAge); },
+                message: 'Maximum age must be an integer greater than or equal to minimum age.'
+            } },
+            requireGender: { type: Boolean, default: false }
+        },
+        rules: { type: [String], default: [] }
     },
     {
         timestamps: true

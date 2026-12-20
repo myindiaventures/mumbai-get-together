@@ -26,7 +26,7 @@ export function validateEmail(value) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value.trim()) ? '' : 'Enter a valid email address.';
 }
 
-export function validateBookingForm(values) {
+export function validateBookingForm(values, rules = {}, eventDate) {
   const errors = {};
   const nameError = validateName(values.name);
   const emailError = validateEmail(values.email);
@@ -35,11 +35,26 @@ export function validateBookingForm(values) {
   if (nameError) errors.name = nameError;
   if (emailError) errors.email = emailError;
   if (mobileError) errors.contact = mobileError;
+  if (rules.minAge != null || rules.maxAge != null) {
+    const dob = values.dob;
+    const birthDate = new Date(`${dob}T00:00:00Z`);
+    if (!dob || !/^\d{4}-\d{2}-\d{2}$/.test(dob) || Number.isNaN(birthDate.getTime()) || birthDate.toISOString().slice(0, 10) !== dob || dob > todayDateInputValue()) {
+      errors.dob = 'Enter a valid date of birth.';
+    } else {
+      const eventDay = indiaDateInputValue(new Date(eventDate));
+      let age = Number(eventDay.slice(0, 4)) - birthDate.getUTCFullYear();
+      if (eventDay.slice(5) < dob.slice(5)) age -= 1;
+      if (age < (rules.minAge ?? 0) || age > (rules.maxAge ?? Infinity)) errors.dob = `You must be ${rules.minAge ?? 0}${rules.maxAge == null ? ' or older' : `–${rules.maxAge} years old`} on the event date.`;
+    }
+  }
+  if (rules.requireGender && !['Male', 'Female', 'Other'].includes(values.gender)) errors.gender = 'Select your gender.';
   return errors;
 }
 
 export function todayDateInputValue() {
-  const today = new Date();
-  const localDate = new Date(today.getTime() - today.getTimezoneOffset() * 60000);
-  return localDate.toISOString().slice(0, 10);
+  return indiaDateInputValue(new Date());
+}
+
+function indiaDateInputValue(date) {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(date);
 }

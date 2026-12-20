@@ -2,7 +2,7 @@ import Event from "../model/event.model.js";
 
 export const createEvent = async (req, res) => {
     try {
-        const { title, description, date, time, venue, location, sellingPrice, discountedPrice, razorpayPaymentButtonId } = req.body;
+        const { title, description, date, time, venue, location, sellingPrice, discountedPrice, razorpayPaymentButtonId, isPaid, registrationRules, rules } = req.body;
 
         const newEvent = new Event({
             title,
@@ -13,7 +13,10 @@ export const createEvent = async (req, res) => {
             location,
             sellingPrice,
             discountedPrice,
-            razorpayPaymentButtonId
+            razorpayPaymentButtonId,
+            isPaid,
+            registrationRules,
+            rules
         });
 
         await newEvent.save();
@@ -25,7 +28,7 @@ export const createEvent = async (req, res) => {
         });
 
     } catch (error) {
-        res.status(error.code || 500).json({
+        res.status(error.name === 'ValidationError' ? 400 : 500).json({
             success: false,
             message: error.message || `Internal server error.`
         })

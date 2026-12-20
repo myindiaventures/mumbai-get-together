@@ -72,6 +72,11 @@ const bookingSchema = new mongoose.Schema({
             message: 'Date of birth cannot be in the future.'
         }
     },
+    age: { type: Number, min: 0, validate: Number.isInteger },
+    gender: { type: String, enum: ['Male', 'Female', 'Other'] },
+    paymentRequired: { type: Boolean, default: false },
+    paymentAmount: { type: Number, min: 0 },
+    razorpayPaymentId: { type: String, unique: true, sparse: true },
     region: {
         type: String,
         trim: true,

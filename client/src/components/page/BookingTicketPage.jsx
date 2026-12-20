@@ -30,7 +30,7 @@ export default function BookingTicketPage() {
     getBooking(bookingId)
       .then(async (bookingData) => {
         if (!bookingData.bookingId) throw new Error('The booking service did not return a booking ID.');
-        if (!['confirmed', 'paid'].includes(bookingData.status)) throw new Error('This booking is not confirmed yet. Please contact support.');
+        if (!['confirmed', 'paid'].includes(bookingData.status) || (bookingData.paymentRequired && bookingData.status !== 'paid')) throw new Error('This booking is awaiting payment. Please complete payment to receive your ticket.');
         const eventData = await getEvent(bookingData.eventId);
         return { booking: bookingData, event: eventData };
       })
@@ -98,12 +98,14 @@ export default function BookingTicketPage() {
                   <div><p className="text-xs uppercase tracking-wide text-surface-500">Attendee</p><p className="mt-1 text-lg font-semibold text-surface-50">{booking.name}</p></div>
                   <div><p className="text-xs uppercase tracking-wide text-surface-500">Phone</p><p className="mt-1 text-sm text-surface-200">+91 {booking.contact}</p></div>
                   <div><p className="text-xs uppercase tracking-wide text-surface-500">Email</p><p className="mt-1 break-all text-sm text-surface-200">{booking.email}</p></div>
+                  {booking.paymentRequired && <div><p className="text-xs uppercase tracking-wide text-surface-500">Payment</p><p className="mt-1 text-sm text-success-green-300">Paid ₹{booking.paymentAmount / 100}</p></div>}
                   <div><p className="text-xs uppercase tracking-wide text-surface-500">Booking ID</p><p className="mt-1 break-all font-mono text-xs text-surface-300">{booking.bookingId}</p></div>
                 </div>
                 <div className="mx-auto rounded-2xl bg-white p-3">
                   <QRCodeSVG value={bookingUrl} size={176} level="H" includeMargin />
                 </div>
               </div>
+              {event.rules?.length > 0 && <div className="mt-6 border-t border-dashed border-surface-700 pt-4 text-sm text-surface-300"><p className="mb-2 font-semibold">Event rules</p><ul className="list-disc space-y-1 pl-5">{event.rules.map(rule => <li key={rule}>{rule}</li>)}</ul></div>}
             </article>
 
             <section className="mt-6 rounded-3xl border border-surface-800 bg-surface-900 p-5 sm:p-7" aria-labelledby="whatsapp-title">

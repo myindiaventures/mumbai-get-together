@@ -31,6 +31,7 @@ export const createBooking = async (req, res) => {
             name,
             email,
             contact,
+            gender,
             dob,
             region,
             occupation,
@@ -50,6 +51,32 @@ export const createBooking = async (req, res) => {
         if (!event) {
             return res.status(404).json({ success: false, message: 'Event not found.' });
         }
+        if (event.isPaid && !event.razorpayPaymentButtonId) {
+            return res.status(503).json({ success: false, message: 'Payment is currently unavailable. Please contact support.' });
+        }
+
+        const { minAge, maxAge, requireGender } = event.registrationRules || {};
+        const fields = {};
+        const parsedDob = dob ? parseDateOnly(dob) : undefined;
+        let age;
+        if (dob && !parsedDob) fields.dob = 'Enter a valid date of birth in YYYY-MM-DD format that is not in the future.';
+        if (minAge != null || maxAge != null) {
+            if (!parsedDob) {
+                fields.dob ||= 'Date of birth is required.';
+            } else {
+                const eventDay = new Intl.DateTimeFormat('en-CA', {
+                    timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit'
+                }).format(new Date(event.date));
+                const birthDay = parsedDob.toISOString().slice(0, 10);
+                age = Number(eventDay.slice(0, 4)) - parsedDob.getUTCFullYear();
+                if (eventDay.slice(5) < birthDay.slice(5)) age -= 1;
+                if (age < (minAge ?? 0) || age > (maxAge ?? Infinity)) {
+                    fields.dob = `You must be ${minAge ?? 0}${maxAge == null ? ' or older' : `–${maxAge} years old`} on the event date.`;
+                }
+            }
+        }
+        if (requireGender && !['Male', 'Female', 'Other'].includes(gender)) fields.gender = 'Select Male, Female, or Other.';
+        if (Object.keys(fields).length) return res.status(400).json({ success: false, message: 'Check your registration details.', fields });
 
         const normalizedEmail = String(email || '').trim().toLowerCase();
         const normalizedContact = String(contact || '').trim();
@@ -72,11 +99,6 @@ export const createBooking = async (req, res) => {
             });
         }
 
-        const parsedDob = dob ? parseDateOnly(dob) : undefined;
-        if (dob && !parsedDob) {
-            return res.status(400).json({ success: false, message: 'Date of birth must be a valid date in YYYY-MM-DD format and cannot be in the future.' });
-        }
-
         const booking = await Booking.create({
             eventId: event.eventId,
             eventTitle: event.title,
@@ -84,6 +106,8 @@ export const createBooking = async (req, res) => {
             name,
             email: normalizedEmail,
             contact: normalizedContact,
+            age,
+            gender,
             dob: parsedDob,
             region,
             occupation,
@@ -93,12 +117,14 @@ export const createBooking = async (req, res) => {
             utm_campaign,
             utm_term,
             utm_content,
-            status: BOOKING_STATUS.CONFIRMED
+            paymentRequired: Boolean(event.isPaid),
+            paymentAmount: event.isPaid ? Math.round(event.discountedPrice * 100) : undefined,
+            status: event.isPaid ? BOOKING_STATUS.AWAITING_PAYMENT : BOOKING_STATUS.CONFIRMED
         });
 
         return res.status(201).json({
             success: true,
-            message: 'Booking confirmed.',
+            message: event.isPaid ? 'Booking saved. Payment is required.' : 'Booking confirmed.',
             data: {
                 bookingId: booking.bookingId,
                 status: booking.status,
@@ -110,6 +136,7 @@ export const createBooking = async (req, res) => {
                     venue: event.venue,
                     location: event.location || event.venue,
                     amountInRupees: event.discountedPrice,
+                    razorpayPaymentButtonId: event.razorpayPaymentButtonId,
                     currency: 'INR'
                 }
             }
@@ -130,14 +157,36 @@ export const confirmBookingPayment = async (req, res) => {
             return res.status(400).json({ success: false, message: 'Booking ID is required.' });
         }
 
+        const existing = await Booking.findOne({ bookingId }).lean();
+        if (!existing) return res.status(404).json({ success: false, message: 'Booking not found.' });
+        if (existing.status === BOOKING_STATUS.PAID) return res.json({ success: true, data: { bookingId, status: existing.status } });
+        let paymentId;
+        if (existing.paymentRequired) {
+            paymentId = req.body?.razorpayPaymentId;
+            if (typeof paymentId !== 'string' || !/^pay_[A-Za-z0-9]+$/.test(paymentId)) return res.status(400).json({ success: false, message: 'Enter the Razorpay payment ID from your payment receipt.' });
+            const { RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET } = process.env;
+            if (!RAZORPAY_KEY_ID || !RAZORPAY_KEY_SECRET) return res.status(503).json({ success: false, message: 'Payment verification is temporarily unavailable.' });
+            const response = await fetch(`https://api.razorpay.com/v1/payments/${paymentId}`, {
+                headers: { Authorization: `Basic ${Buffer.from(`${RAZORPAY_KEY_ID}:${RAZORPAY_KEY_SECRET}`).toString('base64')}` },
+                signal: AbortSignal.timeout(10000)
+            });
+            if (!response.ok) return res.status(502).json({ success: false, message: 'Could not retrieve the Razorpay payment. Check your payment ID and try again.' });
+            const payment = await response.json();
+            const contact = String(payment.contact || '').replace(/\D/g, '').replace(/^91(?=\d{10}$)/, '');
+            if (payment.status !== 'captured' || payment.amount !== existing.paymentAmount || payment.currency !== 'INR' || payment.amount_refunded !== 0 || String(payment.email || '').toLowerCase() !== existing.email || contact !== existing.contact || payment.created_at < Math.floor(new Date(existing.createdAt).getTime() / 1000)) {
+                return res.status(400).json({ success: false, message: 'The payment must be captured for the booking amount using your registered email and mobile number.' });
+            }
+        }
         const booking = await Booking.findOneAndUpdate(
-            { bookingId },
-            { $set: { status: BOOKING_STATUS.PAID } },
+            { bookingId, status: existing.status },
+            { $set: { status: BOOKING_STATUS.PAID, ...(paymentId ? { razorpayPaymentId: paymentId } : {}) } },
             { new: true, runValidators: true }
         ).lean();
 
         if (!booking) {
-            return res.status(404).json({ success: false, message: 'Booking not found.' });
+            const latest = await Booking.findOne({ bookingId }).lean();
+            if (latest?.status === BOOKING_STATUS.PAID && (!paymentId || latest.razorpayPaymentId === paymentId)) return res.json({ success: true, data: { bookingId, status: latest.status } });
+            return res.status(409).json({ success: false, message: 'Booking status changed. Please reload your booking.' });
         }
 
         return res.status(200).json({
@@ -145,7 +194,8 @@ export const confirmBookingPayment = async (req, res) => {
             message: 'Payment success recorded and booking confirmed.',
             data: { bookingId: booking.bookingId, status: booking.status }
         });
-    } catch {
+    } catch (error) {
+        if (error.code === 11000) return res.status(409).json({ success: false, message: 'This Razorpay payment has already been used for a booking.' });
         return res.status(500).json({ success: false, message: 'Could not confirm booking payment.' });
     }
 };

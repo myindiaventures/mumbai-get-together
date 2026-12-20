@@ -10,7 +10,7 @@ export async function getBooking(bookingId) {
   return data.data;
 }
 
-export async function confirmBookingPayment(bookingId) {
-  const { data } = await api.post(`/booking/${encodeURIComponent(bookingId)}/confirm`);
+export async function confirmBookingPayment(bookingId, razorpayPaymentId) {
+  const { data } = await api.post(`/booking/${encodeURIComponent(bookingId)}/confirm`, { razorpayPaymentId });
   return data.data;
 }
