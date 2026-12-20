@@ -51,7 +51,6 @@ export default function EventCard({ event }) {
   const eventId = event.eventId || event._id;
   const price = Number(event.discountedPrice ?? event.sellingPrice);
   const sellingPrice = Number(event.sellingPrice);
-  const processingFee = event.isPaid ? Number(event.processingFee || 0) : 0;
 
   return (
     <Card className="group overflow-hidden transition duration-300 hover:-translate-y-1 hover:border-surface-600 hover:bg-surface-900">
@@ -66,7 +65,7 @@ export default function EventCard({ event }) {
         <div className="flex items-start gap-3">
           <h2 id={`event-${eventId}`} className="min-w-0 flex-1 text-xl font-semibold leading-snug text-surface-50">{event.title}</h2>
           <div className="ml-auto shrink-0 text-right">
-            <p className="text-sm font-semibold text-success-green-300">{formatPrice(price + processingFee)}</p>
+            <p className="text-sm font-semibold text-success-green-300">{formatPrice(price)}</p>
             {Number.isFinite(sellingPrice) && Number.isFinite(price) && sellingPrice > price && <p className="mt-0.5 text-xs text-surface-500 line-through">{formatPrice(sellingPrice)}</p>}
           </div>
         </div>

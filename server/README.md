@@ -22,17 +22,17 @@ Create a booking with `POST /api/v1/booking`:
 }
 ```
 
-`name`, `email`, and `contact` are required. `occupation`, `region`, and `dob` are optional; when provided, occupation must be `Working Professional`, `Student`, or `Both`, region is free text, and dob must be a valid `YYYY-MM-DD` date that is not in the future. The API generates and returns `data.bookingId` and creates the booking with status `confirmed`. The ticket page fetches the booking by this ID before rendering the QR code.
+`name`, `email`, and `contact` are required. Additional registration fields depend on the event's registration rules. The API generates and returns `data.bookingId`, and the ticket page displays the QR ticket immediately. Paid-event bookings remain awaiting payment until a payment is recorded. Organisers manually verify the emailed Razorpay receipt at entry.
 
 For paid events, `POST /api/v1/booking/:bookingId/confirm` accepts a `razorpayPaymentId` and verifies the captured transaction with Razorpay before marking the booking paid. Configure `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` for this fallback.
 
-## Automatic Razorpay payment confirmation
+## Razorpay payment tracking
 
-In the Razorpay Dashboard, configure the webhook URL `https://<backend-host>/api/v1/webhooks/razorpay` and subscribe to `payment.captured`. Set the webhook secret to match `RAZORPAY_WEBHOOK_SECRET` in the backend environment. Use the dashboard mode corresponding to the payment button. The frontend checks pending booking status and opens the QR ticket automatically after a matching, captured payment is recorded.
+Optional backend payment tracking is available through the webhook URL `https://<backend-host>/api/v1/webhooks/razorpay` and `payment.captured` event. Set the webhook secret to match `RAZORPAY_WEBHOOK_SECRET` in the backend environment. Use the dashboard mode corresponding to the payment button. The booking and ticket page can be viewed immediately, including while payment verification is pending.
 
-The shared Payment Button does not provide a booking-specific order reference, so automatic confirmation requires a single pending booking with matching email, mobile number, total payment amount and payment time. Customers can use their payment receipt ID for manual verification if automatic matching is unavailable.
+The shared Payment Button does not provide a booking-specific order reference, so webhook matching requires a single pending booking with matching email, mobile number, total payment amount and payment time. Customers keep their emailed payment receipt for manual verification. The booking page displays the same Razorpay button while payment is pending and instructs customers who have already paid to avoid paying again.
 
-Set the button's post-payment redirect URL to `https://<frontend-host>/event/<eventId>/q` for the additional verification path.
+Set the button's post-payment redirect URL to `https://<frontend-host>/event/<eventId>/q` or `https://<frontend-host>/payment/return` to return customers directly to their booking page.
 
 ## Booking administration routes
 

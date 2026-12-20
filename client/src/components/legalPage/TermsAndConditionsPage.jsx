@@ -11,14 +11,14 @@ const sections = [
   {
     heading: 'Bookings and admission',
     paragraphs: [
-      'A booking request is recorded when Razorpay redirects to the event success page and MGT displays a booking confirmation. Keep the confirmation and QR code available for check-in. Admission is for the named attendee unless the listing expressly permits transfer.',
+      'A booking request is recorded when MGT saves your registration and displays a QR ticket. For paid events, admission is subject to manual verification of the Razorpay payment receipt sent to your email. Keep your ticket and receipt available for check-in. Admission is for the named attendee unless the listing expressly permits transfer.',
       'You are responsible for providing accurate name, email and mobile details. MGT uses these details to administer your booking and send event-related updates. Entry remains subject to the venue’s safety instructions and reasonable event rules.',
     ],
   },
   {
     heading: 'Prices and payment',
     paragraphs: [
-      'Prices are shown in Indian rupees. The amount payable for an event is displayed before payment. After MGT saves your booking, Razorpay checkout opens so you can complete payment. MGT is responsible for the event, booking, admission and any refund due under the published policy.',
+      'Prices are shown in Indian rupees. The amount payable for an event is displayed before payment. After MGT saves your booking, the ticket page provides the Razorpay checkout button for any outstanding payment. MGT is responsible for the event, booking, admission and any refund due under the published policy.',
       'Payment processing takes place through Razorpay checkout and is subject to the payment provider’s terms. MGT does not request or store your card number, card security code, UPI PIN, banking password or other payment credentials. Enter payment details only in the Razorpay checkout.',
     ],
   },

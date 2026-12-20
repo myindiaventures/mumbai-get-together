@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Navigate, useLocation } from 'react-router-dom';
+import { Navigate } from 'react-router-dom';
 import { ArrowUpRight, MessageCircle } from 'lucide-react';
 import { readPendingHostedCheckout, readThankYouName } from '../../lib/bookingStorage';
 import Footer from '../section/Footer';
@@ -10,9 +10,8 @@ const whatsappGroupUrl = import.meta.env.VITE_WHATSAPP_GROUP_URL || 'https://cha
 export default function PaymentReturnPage() {
   const [pendingCheckout] = useState(() => readPendingHostedCheckout());
   const [name] = useState(() => pendingCheckout?.name || readThankYouName());
-  const { search } = useLocation();
   if (pendingCheckout?.bookingId && pendingCheckout.eventId) {
-    return <Navigate to={`/event/${encodeURIComponent(pendingCheckout.eventId)}/q${search}`} replace />;
+    return <Navigate to={`/booking/${encodeURIComponent(pendingCheckout.bookingId)}`} replace />;
   }
 
   return (

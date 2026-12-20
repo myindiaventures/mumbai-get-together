@@ -5,9 +5,10 @@ import { ArrowUpRight, Download, LoaderCircle, MapPin, MessageCircle } from 'luc
 import { useParams } from 'react-router-dom';
 import { getBooking } from '../../actions/bookings';
 import { getEvent } from '../../actions/events';
-import { formatEventDate } from '../section/EventCard';
+import { formatEventDate, formatPrice } from '../section/EventCard';
 import Footer from '../section/Footer';
 import Header from '../section/Header';
+import RazorpayPaymentButton from '../section/RazorpayPaymentButton';
 
 const whatsappGroupUrl = import.meta.env.VITE_WHATSAPP_GROUP_URL || 'https://chat.whatsapp.com/BOBEPw427mB1MTfU7yqrXG?s=sh&p=a&mlu=4&ilr=4';
 
@@ -21,6 +22,9 @@ export default function BookingTicketPage() {
   const booking = currentView?.booking;
   const event = currentView?.event;
   const error = currentView?.error;
+  const paymentRequired = Boolean(booking?.paymentRequired || (event?.isPaid && booking?.status === 'awaiting_payment'));
+  const paymentPending = paymentRequired && booking?.status !== 'paid';
+  const payableAmount = Number.isFinite(booking?.paymentAmount) ? booking.paymentAmount / 100 : (event?.discountedPrice ?? event?.sellingPrice ?? 0) + (event?.processingFee || 0);
   const bookingUrl = booking?.bookingId
     ? new URL(`/booking/${encodeURIComponent(booking.bookingId)}`, window.location.origin).toString()
     : '';
@@ -30,7 +34,7 @@ export default function BookingTicketPage() {
     getBooking(bookingId)
       .then(async (bookingData) => {
         if (!bookingData.bookingId) throw new Error('The booking service did not return a booking ID.');
-        if (!['confirmed', 'paid'].includes(bookingData.status) || (bookingData.paymentRequired && bookingData.status !== 'paid')) throw new Error('This booking is awaiting payment. Please complete payment to receive your ticket.');
+        if (!['confirmed', 'paid', 'awaiting_payment'].includes(bookingData.status)) throw new Error('This booking is unavailable. Please contact support.');
         const eventData = await getEvent(bookingData.eventId);
         return { booking: bookingData, event: eventData };
       })
@@ -70,9 +74,9 @@ export default function BookingTicketPage() {
           </section>}
           {!loading && !error && booking?.bookingId && event && <>
             <div className="mb-5 text-center">
-              <p className="text-xs font-semibold uppercase tracking-[0.22em] text-success-green-400">Booking confirmed</p>
+              <p className="text-xs font-semibold uppercase tracking-[0.22em] text-success-green-400">{paymentPending ? 'Registration saved' : 'Booking confirmed'}</p>
               <h1 className="mt-3 text-3xl font-semibold tracking-tight text-surface-50 sm:text-4xl">Thank you, {booking.name}!</h1>
-              <p className="mt-3 text-sm leading-6 text-surface-400">Your booking is confirmed. Keep this ticket ready when you join the event.</p>
+              <p className="mt-3 text-sm leading-6 text-surface-400">{paymentPending ? 'Your ticket is ready. Entry is subject to manual payment verification.' : 'Keep this ticket ready when you join the event.'}</p>
             </div>
 
             <div className="mb-3 flex items-center justify-between gap-4">
@@ -98,15 +102,23 @@ export default function BookingTicketPage() {
                   <div><p className="text-xs uppercase tracking-wide text-surface-500">Attendee</p><p className="mt-1 text-lg font-semibold text-surface-50">{booking.name}</p></div>
                   <div><p className="text-xs uppercase tracking-wide text-surface-500">Phone</p><p className="mt-1 text-sm text-surface-200">+91 {booking.contact}</p></div>
                   <div><p className="text-xs uppercase tracking-wide text-surface-500">Email</p><p className="mt-1 break-all text-sm text-surface-200">{booking.email}</p></div>
-                  {booking.paymentRequired && <div><p className="text-xs uppercase tracking-wide text-surface-500">Payment</p><p className="mt-1 text-sm text-success-green-300">Paid ₹{booking.paymentAmount / 100}</p></div>}
+                  {paymentRequired && <div><p className="text-xs uppercase tracking-wide text-surface-500">Payment</p><p className={`mt-1 text-sm ${paymentPending ? 'text-amber-300' : 'text-success-green-300'}`}>{paymentPending ? `Verification pending · ${formatPrice(payableAmount)}` : `Paid ${formatPrice(payableAmount)}`}</p></div>}
                   <div><p className="text-xs uppercase tracking-wide text-surface-500">Booking ID</p><p className="mt-1 break-all font-mono text-xs text-surface-300">{booking.bookingId}</p></div>
                 </div>
                 <div className="mx-auto rounded-2xl bg-white p-3">
                   <QRCodeSVG value={bookingUrl} size={176} level="H" includeMargin />
                 </div>
               </div>
+              {paymentRequired && <p className="mt-6 border-t border-dashed border-surface-700 pt-4 text-sm text-surface-300">Payment will be verified manually by the organisers. Keep the Razorpay payment receipt sent to your email ready for verification at entry.</p>}
               {event.rules?.length > 0 && <div className="mt-6 border-t border-dashed border-surface-700 pt-4 text-sm text-surface-300"><p className="mb-2 font-semibold">Event rules</p><ul className="list-disc space-y-1 pl-5">{event.rules.map(rule => <li key={rule}>{rule}</li>)}</ul></div>}
             </article>
+
+            {paymentPending && <section className="mt-6 rounded-3xl border border-surface-800 bg-surface-900 p-5 sm:p-7">
+              <h2 className="text-lg font-semibold text-surface-50">Complete your payment</h2>
+              <p className="mt-2 text-sm leading-6 text-surface-300"><strong>Only pay if you have not already completed payment.</strong> If you have paid, please keep your emailed Razorpay receipt for manual verification.</p>
+              <p className="my-4 text-sm text-surface-400">Amount payable: {formatPrice(payableAmount)}. Use your registered email address and mobile number.</p>
+              <RazorpayPaymentButton key={event.razorpayPaymentButtonId} buttonId={event.razorpayPaymentButtonId} booking={booking} />
+            </section>}
 
             <section className="mt-6 rounded-3xl border border-surface-800 bg-surface-900 p-5 sm:p-7" aria-labelledby="whatsapp-title">
               <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
